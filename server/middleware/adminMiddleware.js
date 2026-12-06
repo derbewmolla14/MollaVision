@@ -1,5 +1,5 @@
 export const adminMiddleware = (req, res, next) => {
-  if (req.clerkRole !== 'admin') {
+  if (req.user?.role !== 'admin') {
     return res.status(403).json({ message: 'Admin access required' });
   }
 

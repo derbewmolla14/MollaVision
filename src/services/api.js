@@ -1,11 +1,6 @@
 import axios from 'axios';
 
-let authTokenProvider = null;
 const configuredApiUrl = import.meta.env.VITE_API_URL?.trim();
-
-export const setAuthTokenProvider = (provider) => {
-  authTokenProvider = provider;
-};
 
 const api = axios.create({
   baseURL: configuredApiUrl || '/api',
@@ -13,26 +8,45 @@ const api = axios.create({
   headers: { 'Content-Type': 'application/json' },
 });
 
-api.interceptors.request.use(async (config) => {
+api.interceptors.request.use((config) => {
   if (!configuredApiUrl && import.meta.env.PROD) {
     throw new Error('VITE_API_URL is required for production API requests.');
   }
 
-  if (authTokenProvider) {
-    const token = await authTokenProvider();
-    if (token) config.headers.Authorization = `Bearer ${token}`;
-  }
   return config;
 });
 
 export const authAPI = {
   register: (payload) => api.post('/auth/register', payload),
   login: (payload) => api.post('/auth/login', payload),
+  refresh: () => api.post('/auth/refresh'),
   logout: () => api.post('/auth/logout'),
   getMe: () => api.get('/auth/me'),
   forgotPassword: (email) => api.post('/auth/forgot-password', { email }),
   resetPassword: (token, payload) => api.post(`/auth/reset-password/${token}`, payload),
 };
+
+let refreshRequest = null;
+api.interceptors.response.use(undefined, async (error) => {
+  const request = error.config;
+  const authRoute = /^\/?auth\/(login|register|refresh|logout|forgot-password|reset-password)/.test(request?.url || '');
+  if (error.response?.status !== 401 || !request || request._retry || authRoute) {
+    return Promise.reject(error);
+  }
+
+  request._retry = true;
+  try {
+    if (!refreshRequest) {
+      refreshRequest = authAPI.refresh().finally(() => {
+        refreshRequest = null;
+      });
+    }
+    await refreshRequest;
+    return api(request);
+  } catch (refreshError) {
+    return Promise.reject(refreshError);
+  }
+});
 
 export const courseAPI = {
   list: (params) => api.get('/courses', { params }),
@@ -64,12 +78,21 @@ export const progressAPI = {
 export const lessonAPI = {
   list: (courseId) => api.get(`/lessons/course/${courseId}`),
   get: (lessonId) => api.get(`/lessons/${lessonId}`),
+  videos: (lessonId) => api.get(`/videos/lesson/${lessonId}`),
+};
+
+export const videoAPI = {
+  list: (params) => api.get('/videos', { params }),
+  create: (payload) => api.post('/videos', payload),
+  update: (videoId, payload) => api.put(`/videos/${videoId}`, payload),
+  remove: (videoId) => api.delete(`/videos/${videoId}`),
 };
 
 export const adminAPI = {
   statistics: () => api.get('/admin/statistics'),
   users: (params) => api.get('/admin/users', { params }),
   user: (userId) => api.get(`/admin/users/${userId}`),
+  updateUser: (userId, payload) => api.patch(`/admin/users/${userId}`, payload),
   updateRole: (userId, role) => api.patch(`/admin/users/${userId}/role`, { role }),
   updateStatus: (userId, status) => api.patch(`/admin/users/${userId}/status`, { status }),
   deleteUser: (userId) => api.delete(`/admin/users/${userId}`),

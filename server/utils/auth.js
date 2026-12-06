@@ -1,11 +1,32 @@
 import jwt from 'jsonwebtoken';
+import crypto from 'node:crypto';
 
-export const createToken = (userId, role = 'student') => {
+const getAccessSecret = () => {
   if (!process.env.JWT_SECRET) {
     throw new Error('JWT_SECRET is not configured');
   }
+  return process.env.JWT_SECRET;
+};
 
-  return jwt.sign({ userId, role }, process.env.JWT_SECRET, { expiresIn: '7d' });
+const getRefreshSecret = () => process.env.JWT_REFRESH_SECRET || getAccessSecret();
+
+export const createAccessToken = (userId, role = 'student') => (
+  jwt.sign({ userId, role, tokenType: 'access' }, getAccessSecret(), { expiresIn: '15m' })
+);
+
+export const createRefreshToken = (userId) => (
+  jwt.sign({ userId, tokenType: 'refresh' }, getRefreshSecret(), { expiresIn: '7d' })
+);
+
+export const verifyRefreshToken = (token) => jwt.verify(token, getRefreshSecret());
+
+export const hashRefreshToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
+
+export const refreshTokenMatches = (token, tokenHash) => {
+  if (!token || !tokenHash) return false;
+  const actualHash = Buffer.from(hashRefreshToken(token), 'hex');
+  const storedHash = Buffer.from(tokenHash, 'hex');
+  return actualHash.length === storedHash.length && crypto.timingSafeEqual(actualHash, storedHash);
 };
 
 export const publicUser = (user) => ({
@@ -16,4 +37,7 @@ export const publicUser = (user) => ({
   isPremium: user.isPremium,
   profileImage: user.profileImage,
   enrolledCourses: user.enrolledCourses,
+  status: user.status,
+  createdAt: user.createdAt,
+  updatedAt: user.updatedAt,
 });

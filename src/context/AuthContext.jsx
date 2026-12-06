@@ -1,57 +1,60 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { useAuth as useClerkAuth, useClerk, useUser } from '@clerk/react';
-import { authAPI, setAuthTokenProvider } from '../services/api';
+import { authAPI } from '../services/api';
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
-  const { isLoaded, user: clerkUser } = useUser();
-  const { getToken } = useClerkAuth();
-  const { signOut } = useClerk();
-  const clerkMappedUser = useMemo(() => {
-    if (!clerkUser) return null;
-    return {
-      id: clerkUser.id,
-      name: clerkUser.fullName || clerkUser.firstName || 'Learner',
-      email: clerkUser.primaryEmailAddress?.emailAddress || '',
-      role: clerkUser.publicMetadata?.role === 'admin' ? 'admin' : 'student',
-      isPremium: clerkUser.publicMetadata?.isPremium === true,
-    };
-  }, [clerkUser]);
-  const [backendUser, setBackendUser] = useState(null);
-  const [backendLoading, setBackendLoading] = useState(true);
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setAuthTokenProvider(getToken);
-    return () => setAuthTokenProvider(null);
-  }, [getToken]);
-
-  useEffect(() => {
-    if (!isLoaded || !clerkUser) {
-      setBackendUser(null);
-      setBackendLoading(false);
-      return;
-    }
-    setBackendLoading(true);
+    let active = true;
     authAPI.getMe()
-      .then(({ data }) => setBackendUser(data.user))
-      .catch(() => setBackendUser(null))
-      .finally(() => setBackendLoading(false));
-  }, [clerkUser, isLoaded]);
+      .then(({ data }) => {
+        if (active) setUser(data.user);
+      })
+      .catch((error) => {
+        if (!active) return;
+        if (error.response?.status !== 401) {
+          console.error('Unable to restore the authentication session:', error);
+        }
+        setUser(null);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
-  const user = backendUser
-    ? { ...backendUser, role: clerkMappedUser?.role || 'student' }
-    : clerkMappedUser;
+    return () => {
+      active = false;
+    };
+  }, []);
 
-  const logout = async () => {
-    await signOut({ redirectUrl: '/' });
+  const login = async (credentials) => {
+    const { data } = await authAPI.login(credentials);
+    setUser(data.user);
+    return data.user;
   };
 
-  const refreshUser = async () => user;
+  const register = async (details) => {
+    const { data } = await authAPI.register(details);
+    setUser(data.user);
+    return data.user;
+  };
+
+  const logout = async () => {
+    await authAPI.logout();
+    setUser(null);
+  };
+
+  const refreshUser = async () => {
+    const { data } = await authAPI.getMe();
+    setUser(data.user);
+    return data.user;
+  };
 
   const value = useMemo(
-    () => ({ user, loading: !isLoaded || backendLoading, isAuthenticated: Boolean(clerkUser), logout, refreshUser }),
-    [user, isLoaded, clerkUser, backendLoading]
+    () => ({ user, loading, isAuthenticated: Boolean(user), login, register, logout, refreshUser }),
+    [user, loading]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

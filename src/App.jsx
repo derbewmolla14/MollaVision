@@ -21,6 +21,7 @@ import AdminUsers from './pages/AdminUsers';
 import AdminSubmissions from './pages/AdminSubmissions';
 import AdminCourses from './pages/AdminCourses';
 import AdminSettings from './pages/AdminSettings';
+import AdminVideos from './pages/AdminVideos';
 
 function App() {
   return (
@@ -41,6 +42,7 @@ function App() {
             <Route path="/admin/practice" element={<ProtectedRoute role="admin"><AdminPractices /></ProtectedRoute>} />
             <Route path="/admin/users" element={<ProtectedRoute role="admin"><AdminUsers /></ProtectedRoute>} />
             <Route path="/admin/courses" element={<ProtectedRoute role="admin"><AdminCourses /></ProtectedRoute>} />
+            <Route path="/admin/videos" element={<ProtectedRoute role="admin"><AdminVideos /></ProtectedRoute>} />
             <Route path="/admin/settings" element={<ProtectedRoute role="admin"><AdminSettings /></ProtectedRoute>} />
             <Route path="/admin/submissions" element={<ProtectedRoute role="admin"><AdminSubmissions /></ProtectedRoute>} />
             <Route path="/certificates" element={<ProtectedRoute><Certificates /></ProtectedRoute>} />

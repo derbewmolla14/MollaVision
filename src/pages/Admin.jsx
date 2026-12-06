@@ -14,14 +14,16 @@ const Admin = () => {
       .catch((requestError) => setError(requestError.response?.data?.message || 'Unable to load admin statistics.'));
   }, []);
 
-  const cards = [
-    ['Total users', (statistics?.totalStudents || 0) + (statistics?.totalAdmins || 0), FiUsers],
+    const cards = [
+      ['Total users', statistics?.totalStudents, FiUsers],
     ['Total admins', statistics?.totalAdmins, FiUsers],
+      ['Total accounts', statistics?.totalAccounts, FiUsers],
     ['Total courses', statistics?.totalCourses, FiBookOpen],
     ['Total lessons', statistics?.totalLessons, FiLayers],
     ['Total practices', statistics?.totalPractices, FiBookOpen],
     ['Submissions', statistics?.totalSubmissions, FiClipboard],
     ['Active users', statistics?.activeUsers, FiUsers],
+    ['Inactive users', statistics?.inactiveUsers, FiUsers],
     ['Enrollments', statistics?.totalEnrollments, FiClipboard],
   ];
 
@@ -51,10 +53,18 @@ const Admin = () => {
           ))}
         </div>
 
-        <div className="mt-8 bg-white rounded-lg border border-gray-200 p-6 shadow-sm">
-          <h2 className="text-xl font-bold text-gray-900 mb-4">Course management</h2>
-          <p className="text-gray-600">Course and lesson creation endpoints are ready for the editor workflow.</p>
-          <Link to="/admin/practices" className="mt-4 inline-flex font-semibold text-blue-600 hover:text-blue-700">Manage practice exercises</Link>
+        <div className="mt-8 grid gap-6 xl:grid-cols-2">
+          {[['Recent registrations', statistics?.recentRegistrations, 'createdAt'], ['Recently updated accounts', statistics?.recentUpdatedAccounts, 'updatedAt']].map(([title, accounts, timestamp]) => (
+            <section key={title} className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+              <h2 className="mb-4 text-xl font-bold text-gray-900">{title}</h2>
+              {!accounts?.length ? <p className="text-sm text-slate-500">No accounts to display.</p> : <ul className="space-y-3">{accounts.map((account) => (
+                <li key={account._id} className="flex items-start justify-between gap-4 border-b border-slate-100 pb-3 last:border-0 last:pb-0">
+                  <div><p className="font-semibold text-slate-900">{account.name}</p><p className="text-sm text-slate-500">{account.email} · {account.role === 'admin' ? 'Admin' : 'User'} · {account.status === 'active' ? 'Active' : 'Inactive'}</p></div>
+                  <time className="whitespace-nowrap text-xs text-slate-500">{new Date(account[timestamp]).toLocaleString()}</time>
+                </li>
+              ))}</ul>}
+            </section>
+          ))}
         </div>
         </div>
         </div>

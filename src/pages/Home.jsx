@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import { FiSearch, FiTrendingUp, FiAward, FiUsers } from 'react-icons/fi';
-import { SignIn } from '@clerk/react';
 import Button from '../components/common/Button';
 import Card from '../components/common/Card';
 import CourseCard from '../components/course/CourseCard';
@@ -24,12 +23,18 @@ const Home = () => {
   if (!isAuthenticated) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12">
-        <div className="w-full max-w-md">
-          <SignIn
-            routing="hash"
-            fallbackRedirectUrl="/"
-            signUpUrl="/signup"
-          />
+        <div className="w-full max-w-md rounded-lg bg-white p-8 text-center shadow-md">
+          <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-xl bg-blue-600 text-lg font-bold text-white shadow-sm">M</div>
+          <h1 className="mt-3 text-2xl font-bold text-slate-900">MollaVision</h1>
+          <p className="mt-2 text-slate-600">Sign in to continue learning.</p>
+          <div className="mt-6 flex justify-center gap-3">
+            <Link to="/login">
+              <Button variant="secondary">Login</Button>
+            </Link>
+            <Link to="/signup">
+              <Button>Sign Up</Button>
+            </Link>
+          </div>
         </div>
       </div>
     );

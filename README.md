@@ -92,20 +92,15 @@ The frontend runs at `http://localhost:3000`; the API runs at `http://localhost:
 
 ## Environment variables
 
-The backend reads `MONGODB_URI`, `JWT_SECRET`, `CLERK_SECRET_KEY`, `PORT`, `CLIENT_URL`, `CLIENT_URLS` (optional comma-separated list), and `NODE_ENV`. Local MongoDB URIs are rejected unless `ALLOW_LOCAL_MONGODB=true` is explicitly set in development.
+The backend reads `MONGODB_URI`, `JWT_SECRET`, `JWT_REFRESH_SECRET` (optional; falls back to `JWT_SECRET`), `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_INVITATION_CODE`, `PORT`, `CLIENT_URL`, `CLIENT_URLS` (optional comma-separated list), and `NODE_ENV`. Local MongoDB URIs are rejected unless `ALLOW_LOCAL_MONGODB=true` is explicitly set in development.
 
-The frontend reads:
-- `VITE_CLERK_PUBLISHABLE_KEY` (recommended; `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` is also supported for existing Vercel deployments)
-- `VITE_API_URL` (required in production; use `https://mollavision-production.up.railway.app/api`)
+The frontend reads `VITE_API_URL`. In local development, leave it unset to use Vite's `/api` proxy to `http://localhost:5000`; in production, set it to the backend API origin ending in `/api`. No authentication provider key is needed in the frontend.
 
-Clerk uses the supported default JavaScript loader through `ClerkProvider`. Do not set
-`VITE_CLERK_JS_URL`, `CLERK_JS_URL`, a Clerk proxy URL, or a custom Clerk domain unless
-that domain has been explicitly configured and verified in the intended Clerk instance.
-The publishable key encodes the Clerk instance hostname; a production key for an
-unrelated Vercel hostname will make Clerk try to load its JavaScript from that host.
-The committed `.env.example` intentionally leaves the publishable key blank. Copy the
-key from the intended Clerk instance into your local ignored `.env` or Vercel's
-Production environment variables; never commit it.
+Authentication uses short-lived access JWTs and rotating refresh JWTs in HTTP-only cookies. Production cookies are Secure and SameSite=None for the separate Vercel and Render origins; credentialed API requests restore the session through `/api/auth/me`. Keep all JWT secrets, administrator credentials, invitation codes, and `MONGODB_URI` exclusively in the backend environment, never in Vercel frontend variables.
+
+Public account registration defaults to User. Selecting Admin requires the backend-only `ADMIN_INVITATION_CODE`. Set `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `JWT_SECRET` (plus a separate `JWT_REFRESH_SECRET` recommended) in the Render environment. Bootstrap the initial administrator once using `npm run seed:admin` in a backend shell; the script hashes the password and never changes an existing account's password. It does not run on server restarts.
+
+Accounts migrated from the former hosted sign-in flow that do not yet have a password should use **Forgot password** to set one; the backend email settings must be configured for password-reset messages.
 
 For local development, Vite proxies `/api` requests to `http://localhost:5000`.
 
@@ -143,19 +138,14 @@ The migration upserts courses by their existing stable ids and lessons by course
   - Build command: `npm run build`
   - Output directory: `dist`
   - Environment variables:
-    - `VITE_CLERK_PUBLISHABLE_KEY`: copy the **Live** instance's publishable key from
-      Clerk Dashboard > API Keys. It must be `pk_live_...` and decode to the intended
-      `*.clerk.accounts.dev` instance. Remove any `VITE_CLERK_JS_URL` variable.
-    - `VITE_API_URL=https://mollavision-production.up.railway.app/api`
+    - `VITE_API_URL=https://mollavision.onrender.com/api`
     - Apply the variables to **Production** and redeploy after changing them. Vite embeds
       `VITE_*` values at build time.
-  - Clerk Dashboard > Domains: remove or disable any unverified custom domain/proxy
-    configuration for this instance. Keep the default Clerk domain unless a custom
-    domain is intentionally configured and verified.
   - `vercel.json` includes an SPA rewrite to `index.html` so React Router routes work on refresh/direct access.
-- **Render/Railway (backend):** start with `npm run server`; set `MONGODB_URI`, `JWT_SECRET`, `CLERK_SECRET_KEY`, `PORT`, and `NODE_ENV=production`, plus either:
+- **Render (backend):** start with `npm run server`; set `MONGODB_URI`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_INVITATION_CODE`, `PORT`, and `NODE_ENV=production`, plus:
   - `CLIENT_URL` for a single frontend origin, or
   - `CLIENT_URLS` for multiple origins (comma-separated, e.g. `https://yourapp.vercel.app,https://www.yourapp.com`).
+  - For this project set `CLIENT_URL=https://molla-vision.vercel.app` (or include that exact origin in `CLIENT_URLS`).
 - **MongoDB Atlas:** create a database user with the minimum required permissions and add the Atlas connection string only to the backend environment.
 - **Storage:** configure the selected video/object-storage provider only on the backend. Private resource URLs must be issued by authorized API routes, never by frontend environment variables.
 
@@ -176,16 +166,14 @@ This creates an optimized production build in the `dist` folder.
 - `/projects` - Projects gallery
 - `/dashboard` - Student dashboard
 - `/certificates` - Certificates
-- `/` - Clerk Sign In for signed-out visitors; the MollaVision homepage for signed-in users
-- `/login` - Clerk Sign In page
-- `/signup` - Clerk Sign Up page
+- `/login` - Sign in using the backend JWT authentication API
+- `/signup` - Create an account using the backend JWT authentication API
 
 ## Next implementation phase
 
 - Course lesson pages with code examples
 - Interactive code playground
 - Exercises and practice problems
-- Authentication system
 - User dashboard with progress tracking
 - Certificates
 - Cloud PDF/PPT/PPTX/video upload adapters and authorized download routes

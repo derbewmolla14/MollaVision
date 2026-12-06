@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { FiMenu, FiX, FiSearch } from "react-icons/fi";
 import Button from "../common/Button";
-import { Show, SignInButton, SignUpButton, UserButton } from "@clerk/react";
 import { useAuth } from "../../context/AuthContext";
 
 const navItems = [
@@ -14,7 +13,17 @@ const navItems = [
 
 const Navbar = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const { user } = useAuth();
+  const { user, loading, logout } = useAuth();
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch (error) {
+      console.error("Unable to log out:", error);
+      window.alert("Unable to log out. Please try again.");
+    }
+  };
+
   return (
     <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/90 backdrop-blur-sm">
       <div className="container-custom">
@@ -61,19 +70,22 @@ const Navbar = () => {
               />
             </label>
 
-            <Show when="signed-out">
-              <SignInButton mode="modal">
+            {!loading && !user && (
+              <>
+                <Link to="/login">
                 <Button variant="secondary" className="px-4 py-2.5 text-sm">
                   Login
                 </Button>
-              </SignInButton>
-              <SignUpButton mode="modal">
+                </Link>
+                <Link to="/signup">
                 <Button variant="primary" className="px-4 py-2.5 text-sm">
                   Sign Up
                 </Button>
-              </SignUpButton>
-            </Show>
-            <Show when="signed-in">
+                </Link>
+              </>
+            )}
+            {!loading && user && (
+              <>
               <Link
                 to="/dashboard"
                 className="text-sm font-medium text-slate-600 hover:text-blue-600"
@@ -88,8 +100,11 @@ const Navbar = () => {
                   Admin
                 </Link>
               )}
-              <UserButton afterSignOutUrl="/" />
-            </Show>
+              <button type="button" onClick={handleLogout} className="text-sm font-medium text-slate-600 hover:text-blue-600">
+                Log out
+              </button>
+              </>
+            )}
           </div>
 
           <div className="flex items-center gap-2 md:hidden">
@@ -129,23 +144,26 @@ const Navbar = () => {
                 </NavLink>
               ))}
 
-              <Show when="signed-out">
-                <SignInButton mode="modal">
-                  <button
-                    type="button"
+              {!loading && !user && (
+                <>
+                  <Link
+                    to="/login"
                     onClick={() => setIsMenuOpen(false)}
                     className="block rounded-xl px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-100"
                   >
                     Login
-                  </button>
-                </SignInButton>
-                <SignUpButton mode="modal">
-                  <Button variant="primary" className="w-full justify-center">
+                  </Link>
+                  <Link
+                    to="/signup"
+                    onClick={() => setIsMenuOpen(false)}
+                    className="block rounded-xl px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-100"
+                  >
                     Sign Up
-                  </Button>
-                </SignUpButton>
-              </Show>
-              <Show when="signed-in">
+                  </Link>
+                </>
+              )}
+              {!loading && user && (
+                <>
                 <Link
                   to="/dashboard"
                   onClick={() => setIsMenuOpen(false)}
@@ -162,8 +180,11 @@ const Navbar = () => {
                     Admin Dashboard
                   </Link>
                 )}
-                <UserButton afterSignOutUrl="/" />
-              </Show>
+                <button type="button" onClick={handleLogout} className="block rounded-xl px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-100">
+                  Log out
+                </button>
+                </>
+              )}
             </div>
           </div>
         )}

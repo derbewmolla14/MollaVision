@@ -1,10 +1,11 @@
 import { NavLink } from 'react-router-dom';
-import { FiBarChart2, FiBookOpen, FiClipboard, FiSettings, FiUsers } from 'react-icons/fi';
+import { FiBarChart2, FiBookOpen, FiClipboard, FiSettings, FiUsers, FiVideo } from 'react-icons/fi';
 
 const links = [
   ['/admin', 'Dashboard', FiBarChart2],
   ['/admin/users', 'Users', FiUsers],
   ['/admin/courses', 'Courses & lessons', FiBookOpen],
+  ['/admin/videos', 'YouTube videos', FiVideo],
   ['/admin/practices', 'Practice', FiBookOpen],
   ['/admin/submissions', 'Submissions', FiClipboard],
   ['/admin/settings', 'Settings', FiSettings],

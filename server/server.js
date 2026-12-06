@@ -11,6 +11,7 @@ import progressRoutes from './routes/progressRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import practiceRoutes from './routes/practiceRoutes.js';
 import chapterRoutes from './routes/chapterRoutes.js';
+import lessonVideoRoutes from './routes/lessonVideoRoutes.js';
 
 const app = express();
 const port = process.env.PORT || 5000;
@@ -47,6 +48,7 @@ app.use('/api/progress', databaseMiddleware, progressRoutes);
 app.use('/api/admin', databaseMiddleware, adminRoutes);
 app.use('/api/practices', databaseMiddleware, practiceRoutes);
 app.use('/api/chapters', databaseMiddleware, chapterRoutes);
+app.use('/api/videos', databaseMiddleware, lessonVideoRoutes);
 
 app.use((error, req, res, next) => {
   console.error(error);

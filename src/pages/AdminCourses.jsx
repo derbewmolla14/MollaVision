@@ -143,6 +143,24 @@ const AdminCourses = () => {
     }
   };
 
+  const removeCourse = async () => {
+    if (!selected || !window.confirm(`Permanently delete "${selected.title}" and its lessons, videos, chapters, practices, and learner progress?`)) return;
+    setSaving(true);
+    setError('');
+    try {
+      await courseAPI.remove(selected._id);
+      setSelected(null);
+      setLessons([]);
+      setChapters([]);
+      setMessage('Course and related learning content deleted.');
+      await loadCourses();
+    } catch (requestError) {
+      setError(getError(requestError, 'Unable to delete course.'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const startNewCourse = () => {
     setSelected(null);
     setLessons([]);
@@ -171,7 +189,7 @@ const AdminCourses = () => {
               </section>
               {(selected || editingCourse) && <section className="space-y-6">
                 <form onSubmit={saveCourse} className="rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
-                  <div className="mb-4 flex items-center justify-between"><h2 className="text-xl font-bold">{selected ? 'Course details' : 'New course'}</h2>{selected && !editingCourse && <button type="button" onClick={() => setEditingCourse(true)} className="rounded-lg p-2 text-blue-600 hover:bg-blue-50" title="Edit course"><FiEdit2 /></button>}</div>
+                  <div className="mb-4 flex items-center justify-between"><h2 className="text-xl font-bold">{selected ? 'Course details' : 'New course'}</h2>{selected && !editingCourse && <div className="flex gap-2"><button type="button" onClick={() => setEditingCourse(true)} className="rounded-lg p-2 text-blue-600 hover:bg-blue-50" title="Edit course"><FiEdit2 /></button><button type="button" onClick={removeCourse} disabled={saving} className="rounded-lg p-2 text-red-600 hover:bg-red-50" title="Delete course"><FiTrash2 /></button></div>}</div>
                   {(editingCourse || !selected) ? <div className="grid gap-3 md:grid-cols-2">
                     {['title', 'category', 'thumbnail'].map((name) => <label key={name} className="text-sm font-medium text-slate-700">{name === 'title' ? 'Title' : name === 'thumbnail' ? 'Thumbnail URL' : 'Category'}<input value={courseForm[name] || ''} onChange={(event) => setCourseForm({ ...courseForm, [name]: event.target.value })} required={name === 'title'} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" /></label>)}
                     <label className="text-sm font-medium text-slate-700">Difficulty<select value={courseForm.level} onChange={(event) => setCourseForm({ ...courseForm, level: event.target.value })} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2">{['Beginner', 'Intermediate', 'Advanced'].map((level) => <option key={level}>{level}</option>)}</select></label>

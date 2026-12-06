@@ -11,6 +11,7 @@
     "seed:admin": "node server/scripts/seedAdmin.js",
     "seed:html-course": "node server/scripts/seedHtmlCourse.js",
     "build": "vite build",
+    "test": "node --test",
     "preview": "vite preview"
   },
   "dependencies": {

@@ -1,19 +1,12 @@
 import axios from 'axios';
 
 const configuredApiUrl = import.meta.env.VITE_API_URL?.trim();
+const apiBaseUrl = import.meta.env.PROD ? '/api' : configuredApiUrl || '/api';
 
 const api = axios.create({
-  baseURL: configuredApiUrl || '/api',
+  baseURL: apiBaseUrl,
   withCredentials: true,
   headers: { 'Content-Type': 'application/json' },
-});
-
-api.interceptors.request.use((config) => {
-  if (!configuredApiUrl && import.meta.env.PROD) {
-    throw new Error('VITE_API_URL is required for production API requests.');
-  }
-
-  return config;
 });
 
 export const authAPI = {

@@ -75,6 +75,7 @@ const CourseDetails = () => {
               <div className="flex items-center gap-4 flex-wrap">
                 <Badge variant={difficultyColor}>{course.level}</Badge>
                 <span className="text-gray-600 font-medium">{lessonCount} lessons</span>
+                {courseId === 'python' && <Link to="/python-notes" className="rounded-lg bg-blue-50 px-3 py-1.5 text-sm font-semibold text-blue-700 hover:bg-blue-100">Python Notes</Link>}
                 {error && <span className="text-sm text-amber-700">{error}</span>}
               </div>
             </div>

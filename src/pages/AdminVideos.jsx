@@ -5,7 +5,7 @@ import AdminSidebar from '../components/admin/AdminSidebar';
 import Button from '../components/common/Button';
 import { courseAPI, lessonAdminAPI, videoAPI } from '../services/api';
 
-const blankVideo = { title: '', description: '', videoUrl: '', lessonId: '', displayOrder: 1, published: false };
+const blankVideo = { title: '', description: '', videoUrl: '', lessonId: '', category: '', displayOrder: 1, published: false };
 const errorMessage = (error) => error.response?.data?.message || 'Unable to complete this video action.';
 
 const AdminVideos = () => {
@@ -81,6 +81,7 @@ const AdminVideos = () => {
       description: video.description || '',
       videoUrl: video.videoUrl,
       lessonId: video.lessonId?._id || video.lessonId,
+      category: video.category || '',
       displayOrder: video.displayOrder,
       published: video.published,
     });
@@ -117,10 +118,16 @@ const AdminVideos = () => {
               <form onSubmit={saveVideo} className="h-fit space-y-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
                 <h2 className="text-xl font-bold text-slate-900">{editingId ? 'Edit video' : 'Add a video'}</h2>
                 <label className="block text-sm font-medium text-slate-700">Lesson
-                  <select value={form.lessonId} onChange={(event) => setForm({ ...form, lessonId: event.target.value })} required className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2">
+                  <select value={form.lessonId} onChange={(event) => {
+                    const lesson = lessons.find((item) => item._id === event.target.value);
+                    setForm({ ...form, lessonId: event.target.value, category: lesson?.courseCategory || form.category });
+                  }} required className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2">
                     <option value="">Select a lesson</option>
                     {lessons.map((lesson) => <option key={lesson._id} value={lesson._id}>{lesson.courseTitle} — {lesson.title}</option>)}
                   </select>
+                </label>
+                <label className="block text-sm font-medium text-slate-700">Category
+                  <input value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })} maxLength={80} placeholder="Defaults to the selected course category" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
                 </label>
                 <label className="block text-sm font-medium text-slate-700">Video title
                   <input value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} maxLength={180} required className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />

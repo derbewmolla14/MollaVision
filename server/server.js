@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
+import { createCorsOptions } from './config/cors.js';
 import { connectDatabase, isDatabaseReady } from './config/db.js';
 import { databaseMiddleware } from './middleware/databaseMiddleware.js';
 import authRoutes from './routes/authRoutes.js';
@@ -17,20 +18,7 @@ const app = express();
 const port = process.env.PORT || 5000;
 
 app.use(helmet());
-const configuredOrigins = [process.env.CLIENT_URL, process.env.CLIENT_URLS]
-  .filter(Boolean)
-  .flatMap((value) => value.split(','))
-  .map((origin) => origin.trim())
-  .filter(Boolean);
-const allowedOrigins = [...new Set([
-  ...configuredOrigins,
-  'http://localhost:5173',
-  'http://localhost:3000',
-])].map((origin) => origin.replace(/\/+$/, ''));
-app.use(cors({
-  origin: (origin, callback) => callback(null, !origin || allowedOrigins.includes(origin)),
-  credentials: true,
-}));
+app.use(cors(createCorsOptions()));
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
 

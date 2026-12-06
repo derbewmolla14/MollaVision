@@ -20,16 +20,19 @@ const bootstrapAdmin = async () => {
   }
 
   await connectDatabase();
-  const existingUser = await User.findOne({ email });
+  const existingUser = await User.findOne({ email }).select('+passwordHash');
   if (existingUser) {
     if (existingUser.role !== 'admin') {
+      if (!existingUser.passwordHash || !(await bcrypt.compare(password, existingUser.passwordHash))) {
+        throw new Error('An account already uses ADMIN_EMAIL. Its existing password must match ADMIN_PASSWORD before it can be promoted.');
+      }
       existingUser.role = 'admin';
       existingUser.status = 'active';
       await existingUser.save();
-      console.log(`Existing account promoted to administrator: ${email}`);
-    } else {
-      console.log(`Administrator already exists; password left unchanged: ${email}`);
+      console.log(`Existing account verified and promoted to administrator: ${email}`);
+      return;
     }
+    console.log(`Administrator already exists; password left unchanged: ${email}`);
     return;
   }
 
@@ -39,6 +42,8 @@ const bootstrapAdmin = async () => {
     console.log(`Initial administrator created: ${email}`);
   } catch (error) {
     if (error.code !== 11000) throw error;
+    const existingAdmin = await User.findOne({ email });
+    if (existingAdmin?.role !== 'admin') throw error;
     console.log(`Administrator account was created concurrently; no password was changed: ${email}`);
   }
 };

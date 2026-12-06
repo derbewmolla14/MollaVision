@@ -1,6 +1,11 @@
 import Course from '../models/Course.js';
 import Lesson from '../models/Lesson.js';
 import Chapter from '../models/Chapter.js';
+import Enrollment from '../models/Enrollment.js';
+import Progress from '../models/Progress.js';
+import Practice from '../models/Practice.js';
+import PracticeSubmission from '../models/PracticeSubmission.js';
+import LessonVideo from '../models/LessonVideo.js';
 
 const makeSlug = (title) => title.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 const writableFields = ['title', 'description', 'shortDescription', 'category', 'level', 'language', 'instructor', 'thumbnail', 'price', 'isPremium', 'isPublished'];
@@ -86,9 +91,24 @@ export const updateCourse = async (req, res, next) => {
 
 export const deleteCourse = async (req, res, next) => {
   try {
-    const course = await Course.findByIdAndUpdate(req.params.courseId, { isPublished: false }, { new: true });
+    const course = await Course.findById(req.params.courseId);
     if (!course) return res.status(404).json({ message: 'Course not found' });
-    res.json({ message: 'Course unpublished', course });
+    const [lessons, chapters, practices] = await Promise.all([
+      Lesson.find({ courseId: course._id }).select('_id'),
+      Chapter.find({ courseId: course._id }).select('_id'),
+      Practice.find({ courseId: course._id }).select('_id'),
+    ]);
+    await Promise.all([
+      LessonVideo.deleteMany({ lessonId: { $in: lessons.map(({ _id }) => _id) } }),
+      Lesson.deleteMany({ courseId: course._id }),
+      Chapter.deleteMany({ courseId: course._id }),
+      PracticeSubmission.deleteMany({ practiceId: { $in: practices.map(({ _id }) => _id) } }),
+      Practice.deleteMany({ courseId: course._id }),
+      Enrollment.deleteMany({ courseId: course._id }),
+      Progress.deleteMany({ courseId: course._id }),
+    ]);
+    await course.deleteOne();
+    res.json({ message: 'Course and related learning content deleted' });
   } catch (error) {
     next(error);
   }

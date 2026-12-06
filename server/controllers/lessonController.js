@@ -1,5 +1,7 @@
 import Course from '../models/Course.js';
 import Lesson from '../models/Lesson.js';
+import LessonVideo from '../models/LessonVideo.js';
+import Progress from '../models/Progress.js';
 import { canAccessLesson } from '../utils/access.js';
 import { getYouTubeVideoId } from '../utils/youtube.js';
 
@@ -116,7 +118,11 @@ export const deleteLesson = async (req, res, next) => {
   try {
     const lesson = await Lesson.findByIdAndDelete(req.params.lessonId);
     if (!lesson) return res.status(404).json({ message: 'Lesson not found' });
-    await Course.findByIdAndUpdate(lesson.courseId, { $pull: { lessons: lesson._id }, $inc: { totalLessons: -1 } });
+    await Promise.all([
+      Course.findByIdAndUpdate(lesson.courseId, { $pull: { lessons: lesson._id }, $inc: { totalLessons: -1 } }),
+      LessonVideo.deleteMany({ lessonId: lesson._id }),
+      Progress.updateMany({ courseId: lesson.courseId }, { $pull: { completedLessons: lesson._id } }),
+    ]);
     res.json({ message: 'Lesson deleted' });
   } catch (error) {
     next(error);

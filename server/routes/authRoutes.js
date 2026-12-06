@@ -10,6 +10,7 @@ import {
   hashRefreshToken,
   publicUser,
   refreshTokenMatches,
+  secretsMatch,
   verifyRefreshToken,
 } from '../utils/auth.js';
 import { sendPasswordResetEmail } from '../services/emailService.js';
@@ -20,19 +21,11 @@ const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, message: { 
 const cookieOptions = (maxAge) => ({
   httpOnly: true,
   secure: process.env.NODE_ENV === 'production',
-  sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-  maxAge,
+  sameSite: 'lax',
+  ...(maxAge ? { maxAge } : {}),
 });
 const accessCookieOptions = () => cookieOptions(15 * 60 * 1000);
 const refreshCookieOptions = () => cookieOptions(7 * 24 * 60 * 60 * 1000);
-
-const secretsMatch = (provided, expected) => {
-  if (typeof provided !== 'string' || typeof expected !== 'string') return false;
-  const providedBuffer = Buffer.from(provided);
-  const expectedBuffer = Buffer.from(expected);
-  return providedBuffer.length === expectedBuffer.length
-    && crypto.timingSafeEqual(providedBuffer, expectedBuffer);
-};
 
 const setSessionCookies = (res, user, refreshToken = createRefreshToken(user._id.toString())) => {
   res.cookie('token', createAccessToken(user._id.toString(), user.role), accessCookieOptions());
@@ -185,6 +178,7 @@ router.post('/reset-password/:token', authLimiter, async (req, res, next) => {
     user.passwordHash = await bcrypt.hash(password, 12);
     user.passwordResetTokenHash = null;
     user.passwordResetExpires = null;
+    user.refreshTokenHash = null;
     await user.save();
     res.json({ message: 'Password reset successfully. You can now log in.' });
   } catch (error) {
@@ -204,13 +198,13 @@ router.post('/logout', async (req, res, next) => {
         );
       }
     }
-    res.clearCookie('token', accessCookieOptions());
-    res.clearCookie('refreshToken', refreshCookieOptions());
+    res.clearCookie('token', cookieOptions());
+    res.clearCookie('refreshToken', cookieOptions());
     res.json({ message: 'Logged out' });
   } catch (error) {
     if (error.name !== 'TokenExpiredError' && error.name !== 'JsonWebTokenError') return next(error);
-    res.clearCookie('token', accessCookieOptions());
-    res.clearCookie('refreshToken', refreshCookieOptions());
+    res.clearCookie('token', cookieOptions());
+    res.clearCookie('refreshToken', cookieOptions());
     res.json({ message: 'Logged out' });
   }
 });

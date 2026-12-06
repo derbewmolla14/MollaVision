@@ -1,10 +1,11 @@
 import Course from '../models/Course.js';
 import Lesson from '../models/Lesson.js';
 import LessonVideo from '../models/LessonVideo.js';
+import mongoose from 'mongoose';
 import { canAccessLesson } from '../utils/access.js';
 import { getYouTubeVideoId } from '../utils/youtube.js';
 
-const validateVideoPayload = (body, partial = false) => {
+export const validateVideoPayload = (body, partial = false) => {
   const updates = {};
   for (const field of ['title', 'description', 'videoUrl', 'lessonId', 'category', 'displayOrder', 'published']) {
     if (body[field] !== undefined) updates[field] = body[field];
@@ -15,6 +16,9 @@ const validateVideoPayload = (body, partial = false) => {
     if (!videoId) return { error: 'Enter a valid YouTube video, Shorts, or youtu.be URL.' };
     updates.videoId = videoId;
     updates.videoUrl = `https://www.youtube.com/watch?v=${videoId}`;
+  }
+  if ((!partial || updates.lessonId !== undefined) && !mongoose.isValidObjectId(updates.lessonId)) {
+    return { error: 'Select a valid lesson for this video.' };
   }
   if (!partial || updates.title !== undefined) {
     updates.title = String(updates.title || '').trim();

@@ -15,12 +15,20 @@ export const createAccessToken = (userId, role = 'student') => (
 );
 
 export const createRefreshToken = (userId) => (
-  jwt.sign({ userId, tokenType: 'refresh' }, getRefreshSecret(), { expiresIn: '7d' })
+  jwt.sign({ userId, tokenType: 'refresh', jti: crypto.randomBytes(16).toString('hex') }, getRefreshSecret(), { expiresIn: '7d' })
 );
 
 export const verifyRefreshToken = (token) => jwt.verify(token, getRefreshSecret());
 
 export const hashRefreshToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
+
+export const secretsMatch = (provided, expected) => {
+  if (typeof provided !== 'string' || typeof expected !== 'string') return false;
+  const providedBuffer = Buffer.from(provided);
+  const expectedBuffer = Buffer.from(expected);
+  return providedBuffer.length === expectedBuffer.length
+    && crypto.timingSafeEqual(providedBuffer, expectedBuffer);
+};
 
 export const refreshTokenMatches = (token, tokenHash) => {
   if (!token || !tokenHash) return false;

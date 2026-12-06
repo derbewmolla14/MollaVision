@@ -94,11 +94,11 @@ The frontend runs at `http://localhost:3000`; the API runs at `http://localhost:
 
 The backend reads `MONGODB_URI`, `JWT_SECRET`, `JWT_REFRESH_SECRET` (optional; falls back to `JWT_SECRET`), `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_INVITATION_CODE`, `PORT`, `CLIENT_URL`, `CLIENT_URLS` (optional comma-separated list), and `NODE_ENV`. Local MongoDB URIs are rejected unless `ALLOW_LOCAL_MONGODB=true` is explicitly set in development.
 
-The frontend reads `VITE_API_URL`. In local development, leave it unset to use Vite's `/api` proxy to `http://localhost:5000`; in production, set it to the backend API origin ending in `/api`. No authentication provider key is needed in the frontend.
+The frontend reads `VITE_API_URL` for local development; production always uses the same-origin `/api` path. Vite proxies `/api` to `http://localhost:5000` in development when the variable is unset, and Vercel proxies it to `https://mollavision.onrender.com/api` in production. This keeps the browser API and authentication cookies on the Vercel origin, even if an old `VITE_API_URL` remains in Vercel settings. No authentication provider key is needed in the frontend.
 
-Authentication uses short-lived access JWTs and rotating refresh JWTs in HTTP-only cookies. Production cookies are Secure and SameSite=None for the separate Vercel and Render origins; credentialed API requests restore the session through `/api/auth/me`. Keep all JWT secrets, administrator credentials, invitation codes, and `MONGODB_URI` exclusively in the backend environment, never in Vercel frontend variables.
+Authentication uses short-lived access JWTs and rotating refresh JWTs in HTTP-only cookies. Production cookies are Secure and SameSite=Lax; the Vercel API rewrite keeps browser requests same-origin. Credentialed API requests restore the session through `/api/auth/me`. Keep all JWT secrets, administrator credentials, invitation codes, and `MONGODB_URI` exclusively in the backend environment, never in Vercel frontend variables.
 
-Public account registration defaults to User. Selecting Admin requires the backend-only `ADMIN_INVITATION_CODE`. Set `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `JWT_SECRET` (plus a separate `JWT_REFRESH_SECRET` recommended) in the Render environment. Bootstrap the initial administrator once using `npm run seed:admin` in a backend shell; the script hashes the password and never changes an existing account's password. It does not run on server restarts.
+Public account registration defaults to User. Selecting Admin requires the backend-only `ADMIN_INVITATION_CODE`. Set `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `JWT_SECRET` (plus a separate `JWT_REFRESH_SECRET` recommended) in the Render environment. Bootstrap the initial administrator once using `npm run seed:admin` in a backend shell; the script hashes a new password and never changes an existing administrator's password. If the email already belongs to a user account, that account is promoted only when its existing password matches `ADMIN_PASSWORD`. The script does not run on server restarts.
 
 Accounts migrated from the former hosted sign-in flow that do not yet have a password should use **Forgot password** to set one; the backend email settings must be configured for password-reset messages.
 
@@ -138,14 +138,11 @@ The migration upserts courses by their existing stable ids and lessons by course
   - Build command: `npm run build`
   - Output directory: `dist`
   - Environment variables:
-    - `VITE_API_URL=https://mollavision.onrender.com/api`
+    - No `VITE_API_URL` is required with the `/api` Vercel rewrite. If explicitly set, use `/api`, not a cross-origin Render URL.
     - Apply the variables to **Production** and redeploy after changing them. Vite embeds
       `VITE_*` values at build time.
   - `vercel.json` includes an SPA rewrite to `index.html` so React Router routes work on refresh/direct access.
-- **Render (backend):** start with `npm run server`; set `MONGODB_URI`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_INVITATION_CODE`, `PORT`, and `NODE_ENV=production`, plus:
-  - `CLIENT_URL` for a single frontend origin, or
-  - `CLIENT_URLS` for multiple origins (comma-separated, e.g. `https://yourapp.vercel.app,https://www.yourapp.com`).
-  - For this project set `CLIENT_URL=https://molla-vision.vercel.app` (or include that exact origin in `CLIENT_URLS`).
+- **Render (backend):** start with `npm run server`; set `MONGODB_URI`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_INVITATION_CODE`, `PORT`, and `NODE_ENV=production`. Set `CLIENT_URL=https://molla-vision.vercel.app` (or include that exact origin in `CLIENT_URLS`) for allowed browser origins.
 - **MongoDB Atlas:** create a database user with the minimum required permissions and add the Atlas connection string only to the backend environment.
 - **Storage:** configure the selected video/object-storage provider only on the backend. Private resource URLs must be issued by authorized API routes, never by frontend environment variables.
 

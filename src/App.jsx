@@ -22,6 +22,7 @@ import AdminSubmissions from './pages/AdminSubmissions';
 import AdminCourses from './pages/AdminCourses';
 import AdminSettings from './pages/AdminSettings';
 import AdminVideos from './pages/AdminVideos';
+import PythonNotes from './pages/PythonNotes';
 
 function App() {
   return (
@@ -36,6 +37,7 @@ function App() {
             <Route path="/courses/:courseId/:lessonId" element={<ProtectedRoute><Lesson /></ProtectedRoute>} />
             <Route path="/practice" element={<ProtectedRoute><Practice /></ProtectedRoute>} />
             <Route path="/projects" element={<Projects />} />
+            <Route path="/python-notes" element={<PythonNotes />} />
             <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
             <Route path="/admin" element={<ProtectedRoute role="admin"><Admin /></ProtectedRoute>} />
             <Route path="/admin/practices" element={<ProtectedRoute role="admin"><AdminPractices /></ProtectedRoute>} />

@@ -22,6 +22,7 @@ const Lesson = () => {
   const [exercise, setExercise] = useState(null);
   const [lessonCompleted, setLessonCompleted] = useState(false);
   const [courseLessons, setCourseLessons] = useState([]);
+  const [videos, setVideos] = useState([]);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -33,6 +34,9 @@ const Lesson = () => {
         setCourse({ ...courseData.course, id: courseData.course.slug });
         setLesson({ ...lessonResponse.lesson, id: lessonResponse.lesson._id });
         setCourseLessons(lessonList.lessons);
+        lessonAPI.videos(lessonId)
+          .then(({ data }) => active && setVideos(data.videos))
+          .catch((videoError) => console.error('Unable to load lesson videos:', videoError));
       } catch {
         const lessonData = getLessonById(courseId, lessonId);
         const courseData = getCourseById(courseId);
@@ -75,6 +79,10 @@ const Lesson = () => {
   }
 
   const videoId = lesson.videoId || lesson.videoUrl?.match(/(?:v=|youtu\.be\/|embed\/)([A-Za-z0-9_-]{11})/)?.[1];
+  const lessonVideos = [
+    ...(videoId ? [{ _id: 'lesson-video', title: lesson.title, description: lesson.description, videoId, videoUrl: lesson.videoUrl }] : []),
+    ...videos,
+  ];
 
   return (
     <div className="min-h-screen bg-white">
@@ -126,22 +134,24 @@ const Lesson = () => {
 
             {/* Lesson Content */}
             {error && <p className="mb-6 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">{error}</p>}
-            {videoId && (
-              <div className="mb-8 overflow-hidden rounded-xl bg-slate-900 shadow-lg">
+            {lessonVideos.map((video) => (
+              <article key={video._id} className="mb-8 overflow-hidden rounded-xl bg-slate-900 shadow-lg">
                 <div className="aspect-video">
                   <iframe
-                    title={lesson.title}
-                    src={`https://www.youtube.com/embed/${videoId}`}
+                    title={video.title}
+                    src={`https://www.youtube-nocookie.com/embed/${video.videoId}`}
                     className="h-full w-full"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    referrerPolicy="strict-origin-when-cross-origin"
                     allowFullScreen
                   />
                 </div>
-                <a href={lesson.videoUrl} target="_blank" rel="noreferrer" className="block px-4 py-3 text-sm text-white hover:text-blue-200">
-                  Open this lesson on YouTube
-                </a>
-              </div>
-            )}
+                <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-white">
+                  <div><h2 className="font-semibold">{video.title}</h2>{video.description && <p className="mt-1 text-sm text-slate-300">{video.description}</p>}</div>
+                  {video.videoUrl && <a href={video.videoUrl} target="_blank" rel="noopener noreferrer" className="text-sm hover:text-blue-200">Open on YouTube</a>}
+                </div>
+              </article>
+            ))}
             <div className="mb-12">
               {lesson.content?.length ? <LessonContent content={lesson.content} /> : <p className="text-gray-600">{lesson.description || 'Video lesson.'}</p>}
             </div>

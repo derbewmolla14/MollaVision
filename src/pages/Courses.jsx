@@ -6,6 +6,7 @@ import { courseAPI } from '../services/api';
 
 const Courses = () => {
   const [catalog, setCatalog] = useState(courses);
+  const [catalogError, setCatalogError] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedLevel, setSelectedLevel] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
@@ -13,16 +14,26 @@ const Courses = () => {
   useEffect(() => {
     courseAPI.list()
       .then(({ data }) => {
-        if (data.courses?.length) {
-          setCatalog(data.courses.map((course) => ({
-            ...course,
-            id: course.slug,
-            lessons: course.totalLessons ?? course.lessons?.length ?? 0,
-            icon: course.icon || '📚',
-          })));
-        }
+        const apiCourses = (data.courses || []).map((course) => ({
+          ...course,
+          id: course.slug,
+          lessons: course.totalLessons ?? course.lessons?.length ?? 0,
+          icon: course.icon || '📚',
+        }));
+        const apiKeys = new Set(apiCourses.flatMap((course) => [
+          String(course.slug || course.id).toLowerCase(),
+          String(course.title || '').toLowerCase(),
+        ]));
+        const catalogFallbacks = courses
+          .filter((course) => !apiKeys.has(course.id.toLowerCase()) && !apiKeys.has(course.title.toLowerCase()))
+          .map((course) => ({ ...course, hasAccess: true }));
+        setCatalog([...apiCourses, ...catalogFallbacks]);
+        setCatalogError('');
       })
-      .catch(() => {});
+      .catch((requestError) => {
+        console.error('Unable to load the full course catalog:', requestError);
+        setCatalogError('Live course data is unavailable. Showing the saved course catalog.');
+      });
   }, []);
 
   // Get unique categories and levels
@@ -35,7 +46,7 @@ const Courses = () => {
     const levelMatch = selectedLevel === 'all' || course.level === selectedLevel;
     const searchMatch = 
       course.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      course.description.toLowerCase().includes(searchTerm.toLowerCase());
+      String(course.description || '').toLowerCase().includes(searchTerm.toLowerCase());
     
     return categoryMatch && levelMatch && searchMatch;
   });
@@ -55,6 +66,7 @@ const Courses = () => {
           <p className="text-xl text-gray-600">
             Choose from {catalog.length} courses and start learning today
           </p>
+          {catalogError && <p role="status" className="mt-2 text-sm text-amber-700">{catalogError}</p>}
         </div>
       </section>
 

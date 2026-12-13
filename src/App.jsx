@@ -23,6 +23,7 @@ import AdminCourses from './pages/AdminCourses';
 import AdminSettings from './pages/AdminSettings';
 import AdminVideos from './pages/AdminVideos';
 import PythonNotes from './pages/PythonNotes';
+import UserSettings from './pages/UserSettings';
 
 function App() {
   return (
@@ -31,14 +32,16 @@ function App() {
         <Navbar />
         <main className="flex-grow">
           <Routes>
-            <Route path="/" element={<Home />} />
+            <Route path="/" element={<Courses />} />
+            <Route path="/home" element={<Home />} />
             <Route path="/courses" element={<Courses />} />
             <Route path="/courses/:courseId" element={<CourseDetails />} />
             <Route path="/courses/:courseId/:lessonId" element={<ProtectedRoute><Lesson /></ProtectedRoute>} />
             <Route path="/practice" element={<ProtectedRoute><Practice /></ProtectedRoute>} />
             <Route path="/projects" element={<Projects />} />
             <Route path="/python-notes" element={<PythonNotes />} />
-            <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+            <Route path="/dashboard" element={<ProtectedRoute role="student"><Dashboard /></ProtectedRoute>} />
+            <Route path="/settings" element={<ProtectedRoute role="student"><UserSettings /></ProtectedRoute>} />
             <Route path="/admin" element={<ProtectedRoute role="admin"><Admin /></ProtectedRoute>} />
             <Route path="/admin/practices" element={<ProtectedRoute role="admin"><AdminPractices /></ProtectedRoute>} />
             <Route path="/admin/practice" element={<ProtectedRoute role="admin"><AdminPractices /></ProtectedRoute>} />
@@ -47,7 +50,8 @@ function App() {
             <Route path="/admin/videos" element={<ProtectedRoute role="admin"><AdminVideos /></ProtectedRoute>} />
             <Route path="/admin/settings" element={<ProtectedRoute role="admin"><AdminSettings /></ProtectedRoute>} />
             <Route path="/admin/submissions" element={<ProtectedRoute role="admin"><AdminSubmissions /></ProtectedRoute>} />
-            <Route path="/certificates" element={<ProtectedRoute><Certificates /></ProtectedRoute>} />
+            <Route path="/certificates" element={<ProtectedRoute role="student"><Certificates /></ProtectedRoute>} />
+            <Route path="/certificates/:certificateId" element={<ProtectedRoute role="student"><Certificates /></ProtectedRoute>} />
             <Route path="/login/*" element={<Login />} />
             <Route path="/signup/*" element={<Register />} />
             <Route path="/register/*" element={<Register />} />

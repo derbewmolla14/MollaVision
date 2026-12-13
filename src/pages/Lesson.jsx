@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import { FiMenu, FiX } from 'react-icons/fi';
 import CourseSidebar from '../components/learning/CourseSidebar';
 import LessonContent from '../components/learning/LessonContent';
@@ -10,11 +10,13 @@ import useProgress from '../hooks/useProgress';
 import { getLessonById, getLessonsByOrder } from '../data/lessons';
 import { getCourseById } from '../data/courses';
 import { getExerciseById } from '../data/exercises';
-import { courseAPI, lessonAPI } from '../services/api';
+import { courseAPI, lessonAPI, progressAPI } from '../services/api';
+import { useAuth } from '../context/AuthContext';
 
 const Lesson = () => {
   const { courseId, lessonId } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { markAsComplete, isComplete } = useProgress(courseId);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [lesson, setLesson] = useState(null);
@@ -24,9 +26,12 @@ const Lesson = () => {
   const [courseLessons, setCourseLessons] = useState([]);
   const [videos, setVideos] = useState([]);
   const [error, setError] = useState('');
+  const [accessDenied, setAccessDenied] = useState(false);
+  const [savingCompletion, setSavingCompletion] = useState(false);
 
   useEffect(() => {
     let active = true;
+    setAccessDenied(false);
     const loadLesson = async () => {
       try {
         const [{ data: courseData }, { data: lessonResponse }, { data: lessonList }] = await Promise.all([courseAPI.get(courseId), lessonAPI.get(lessonId), lessonAPI.list(courseId)]);
@@ -37,7 +42,11 @@ const Lesson = () => {
         lessonAPI.videos(lessonId)
           .then(({ data }) => active && setVideos(data.videos))
           .catch((videoError) => console.error('Unable to load lesson videos:', videoError));
-      } catch {
+      } catch (requestError) {
+        if (requestError.response?.status === 403) {
+          if (active) setAccessDenied(true);
+          return;
+        }
         const lessonData = getLessonById(courseId, lessonId);
         const courseData = getCourseById(courseId);
         if (!lessonData || !courseData) {
@@ -58,14 +67,65 @@ const Lesson = () => {
     return () => { active = false; };
   }, [courseId, lessonId, navigate, isComplete]);
 
-  const handleMarkComplete = () => {
-    markAsComplete(courseId, lessonId);
-    setLessonCompleted(true);
+  useEffect(() => {
+    if (!lesson?._id || user?.role !== 'student') return undefined;
+    let active = true;
+    let requestChain = Promise.resolve();
+    const sendHeartbeat = (action = 'heartbeat') => {
+      requestChain = requestChain.then(() => progressAPI.heartbeat(lesson._id, action)).catch((requestError) => {
+        if (active) {
+          setError(requestError.response?.data?.message || 'Unable to record active study time. Certificate time requirements may not update.');
+        }
+      });
+      return requestChain;
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') sendHeartbeat('pause');
+      else sendHeartbeat('heartbeat');
+    };
+    sendHeartbeat();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') sendHeartbeat();
+    }, 30000);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      if (document.visibilityState === 'visible') sendHeartbeat('pause');
+    };
+  }, [lesson?._id, user?.role]);
+
+  const handleMarkComplete = async () => {
+    setSavingCompletion(true);
+    setError('');
+    try {
+      if (lesson?._id) await progressAPI.completeLesson(lesson._id);
+      markAsComplete(courseId, lessonId);
+      setLessonCompleted(true);
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || 'Unable to record lesson completion.');
+    } finally {
+      setSavingCompletion(false);
+    }
   };
 
   const handleExerciseComplete = () => {
     handleMarkComplete();
   };
+
+  if (accessDenied) {
+    return (
+      <div className="container-custom min-h-[60vh] py-16">
+        <h1 className="text-3xl font-bold text-slate-900">This course is locked</h1>
+        <p className="mt-3 text-slate-600">Upgrade this course to unlock its lessons and videos.</p>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Link to={`/settings?course=${encodeURIComponent(courseId)}`} className="rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700">Upgrade this course</Link>
+          <Link to="/courses" replace className="rounded-lg border border-slate-300 px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50">Back to all courses</Link>
+        </div>
+      </div>
+    );
+  }
 
   if (!lesson || !course) {
     return (
@@ -173,8 +233,9 @@ const Lesson = () => {
                   variant="primary"
                   className="text-lg px-8 py-3"
                   onClick={handleMarkComplete}
+                  disabled={savingCompletion}
                 >
-                  Mark as Complete ✓
+                  {savingCompletion ? 'Saving completion...' : 'Mark as Complete ✓'}
                 </Button>
               </div>
             )}

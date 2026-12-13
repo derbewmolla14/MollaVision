@@ -2,8 +2,10 @@ import express from 'express';
 import bcrypt from 'bcryptjs';
 import crypto from 'node:crypto';
 import rateLimit from 'express-rate-limit';
+import multer from 'multer';
 import User from '../models/User.js';
 import { authMiddleware } from '../middleware/authMiddleware.js';
+import { updateProfileImage } from '../controllers/profileImageController.js';
 import {
   createAccessToken,
   createRefreshToken,
@@ -17,6 +19,29 @@ import { sendPasswordResetEmail } from '../services/emailService.js';
 
 const router = express.Router();
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, message: { message: 'Too many authentication attempts' } });
+const avatarUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+  fileFilter: (req, file, callback) => {
+    const supportedTypes = ['image/png', 'image/jpeg', 'image/webp'];
+    if (!supportedTypes.includes(file.mimetype)) {
+      const error = new Error('Select a PNG, JPEG, or WebP profile image.');
+      error.status = 400;
+      return callback(error);
+    }
+    return callback(null, true);
+  },
+});
+
+const parseAvatarUpload = (req, res, next) => {
+  avatarUpload.single('avatar')(req, res, (error) => {
+    if (!error) return next();
+    if (error.code === 'LIMIT_FILE_SIZE') {
+      return res.status(413).json({ message: 'Profile images must be 5 MB or smaller.' });
+    }
+    return res.status(error.status || 400).json({ message: error.message || 'Unable to read the profile image.' });
+  });
+};
 
 const cookieOptions = (maxAge) => ({
   httpOnly: true,
@@ -96,6 +121,46 @@ router.post('/login', authLimiter, async (req, res, next) => {
     next(error);
   }
 });
+
+router.patch('/profile', authMiddleware, authLimiter, async (req, res, next) => {
+  try {
+    const { currentPassword, email, newPassword } = req.body;
+    const normalizedEmail = email === undefined ? undefined : String(email).trim().toLowerCase();
+    if (normalizedEmail !== undefined && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      return res.status(400).json({ message: 'Please provide a valid email address.' });
+    }
+    if (newPassword !== undefined && (typeof newPassword !== 'string' || newPassword.length < 6)) {
+      return res.status(400).json({ message: 'The new password must contain at least 6 characters.' });
+    }
+    if (normalizedEmail === undefined && newPassword === undefined) {
+      return res.status(400).json({ message: 'Provide a new email address or password.' });
+    }
+    if (!currentPassword) {
+      return res.status(400).json({ message: 'Enter your current password to confirm this change.' });
+    }
+
+    const user = await User.findById(req.user._id).select('+passwordHash +refreshTokenHash');
+    if (!user || !(await bcrypt.compare(currentPassword, user.passwordHash))) {
+      return res.status(403).json({ message: 'The current password is incorrect.' });
+    }
+    if (normalizedEmail && normalizedEmail !== user.email && await User.exists({ email: normalizedEmail })) {
+      return res.status(409).json({ message: 'An account with this email already exists.' });
+    }
+
+    if (normalizedEmail) user.email = normalizedEmail;
+    if (newPassword !== undefined) user.passwordHash = await bcrypt.hash(newPassword, 12);
+    const refreshToken = createRefreshToken(user._id.toString());
+    user.refreshTokenHash = hashRefreshToken(refreshToken);
+    await user.save();
+    setSessionCookies(res, user, refreshToken);
+    return res.json({ user: publicUser(user) });
+  } catch (error) {
+    if (error.code === 11000) return res.status(409).json({ message: 'An account with this email already exists.' });
+    return next(error);
+  }
+});
+
+router.post('/profile-image', authMiddleware, authLimiter, parseAvatarUpload, updateProfileImage);
 
 router.post('/refresh', authLimiter, async (req, res) => {
   const refreshToken = req.cookies.refreshToken;

@@ -13,6 +13,8 @@ import adminRoutes from './routes/adminRoutes.js';
 import practiceRoutes from './routes/practiceRoutes.js';
 import chapterRoutes from './routes/chapterRoutes.js';
 import lessonVideoRoutes from './routes/lessonVideoRoutes.js';
+import upgradeRoutes from './routes/upgradeRoutes.js';
+import certificateRoutes from './routes/certificateRoutes.js';
 
 const app = express();
 const port = process.env.PORT || 5000;
@@ -37,6 +39,8 @@ app.use('/api/admin', databaseMiddleware, adminRoutes);
 app.use('/api/practices', databaseMiddleware, practiceRoutes);
 app.use('/api/chapters', databaseMiddleware, chapterRoutes);
 app.use('/api/videos', databaseMiddleware, lessonVideoRoutes);
+app.use('/api/upgrades', databaseMiddleware, upgradeRoutes);
+app.use('/api/certificates', databaseMiddleware, certificateRoutes);
 
 app.use((error, req, res, next) => {
   console.error(error);

@@ -6,10 +6,39 @@ import Progress from '../models/Progress.js';
 import Practice from '../models/Practice.js';
 import PracticeSubmission from '../models/PracticeSubmission.js';
 import LessonVideo from '../models/LessonVideo.js';
+import StudyTime from '../models/StudyTime.js';
+import CertificateRevocation from '../models/CertificateRevocation.js';
+import { canAccessCourse } from '../utils/access.js';
 
 const makeSlug = (title) => title.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-const writableFields = ['title', 'description', 'shortDescription', 'category', 'level', 'language', 'instructor', 'thumbnail', 'price', 'isPremium', 'isPublished'];
+const writableFields = ['title', 'description', 'shortDescription', 'category', 'level', 'language', 'instructor', 'thumbnail', 'price', 'isPremium', 'isPublished', 'requiredTimeMinutes', 'moduleTimeRequirements'];
 const pickFields = (source, fields) => Object.fromEntries(fields.filter((field) => source[field] !== undefined).map((field) => [field, source[field]]));
+
+const normalizeCertificateRequirements = (body) => {
+  if (body.requiredTimeMinutes !== undefined) {
+    const minutes = Number(body.requiredTimeMinutes);
+    if (!Number.isInteger(minutes) || minutes < 0) return { error: 'Required course time must be a non-negative whole number of minutes.' };
+    body.requiredTimeMinutes = minutes;
+  }
+
+  if (body.moduleTimeRequirements !== undefined) {
+    if (!Array.isArray(body.moduleTimeRequirements)) return { error: 'Module time requirements must be a list.' };
+    const seenModules = new Set();
+    const requirements = [];
+    for (const item of body.moduleTimeRequirements) {
+      const module = typeof item?.module === 'string' ? item.module.trim() : '';
+      const requiredMinutes = Number(item?.requiredMinutes);
+      const key = module.toLocaleLowerCase();
+      if (!module || !Number.isInteger(requiredMinutes) || requiredMinutes < 0 || seenModules.has(key)) {
+        return { error: 'Each module needs a unique name and a non-negative whole-number time requirement.' };
+      }
+      seenModules.add(key);
+      requirements.push({ module, requiredMinutes });
+    }
+    body.moduleTimeRequirements = requirements;
+  }
+  return { error: null };
+};
 
 export const listCourses = async (req, res, next) => {
   try {
@@ -26,7 +55,11 @@ export const listCourses = async (req, res, next) => {
     }
 
     const courses = await Course.find(filter).sort({ createdAt: -1 }).select('-lessons');
-    res.json({ courses });
+    const coursesWithAccess = await Promise.all(courses.map(async (course) => ({
+      ...course.toObject(),
+      hasAccess: await canAccessCourse(req.user, course),
+    })));
+    res.json({ courses: coursesWithAccess });
   } catch (error) {
     next(error);
   }
@@ -42,7 +75,12 @@ export const getCourse = async (req, res, next) => {
     if (!course || (!course.isPublished && req.user?.role !== 'admin')) {
       return res.status(404).json({ message: 'Course not found' });
     }
-    res.json({ course });
+    res.json({
+      course: {
+        ...course.toObject(),
+        hasAccess: await canAccessCourse(req.user, course),
+      },
+    });
   } catch (error) {
     next(error);
   }
@@ -54,6 +92,8 @@ export const createCourse = async (req, res, next) => {
     if (!title?.trim() || !description?.trim()) {
       return res.status(400).json({ message: 'Title and description are required' });
     }
+    const certificateRequirements = normalizeCertificateRequirements(req.body);
+    if (certificateRequirements.error) return res.status(400).json({ message: certificateRequirements.error });
 
     const course = await Course.create({
       title: title.trim(),
@@ -68,6 +108,8 @@ export const createCourse = async (req, res, next) => {
       price,
       isPremium,
       isPublished,
+      requiredTimeMinutes: req.body.requiredTimeMinutes,
+      moduleTimeRequirements: req.body.moduleTimeRequirements,
     });
     res.status(201).json({ course });
   } catch (error) {
@@ -78,7 +120,10 @@ export const createCourse = async (req, res, next) => {
 
 export const updateCourse = async (req, res, next) => {
   try {
-    const updates = pickFields(req.body, writableFields);
+    const body = { ...req.body };
+    const certificateRequirements = normalizeCertificateRequirements(body);
+    if (certificateRequirements.error) return res.status(400).json({ message: certificateRequirements.error });
+    const updates = pickFields(body, writableFields);
     if (updates.title) updates.slug = makeSlug(updates.title);
     const course = await Course.findByIdAndUpdate(req.params.courseId, updates, { new: true, runValidators: true });
     if (!course) return res.status(404).json({ message: 'Course not found' });
@@ -106,6 +151,8 @@ export const deleteCourse = async (req, res, next) => {
       Practice.deleteMany({ courseId: course._id }),
       Enrollment.deleteMany({ courseId: course._id }),
       Progress.deleteMany({ courseId: course._id }),
+      StudyTime.deleteMany({ courseId: course._id }),
+      CertificateRevocation.deleteMany({ certificateKey: `course:${course._id}` }),
     ]);
     await course.deleteOne();
     res.json({ message: 'Course and related learning content deleted' });

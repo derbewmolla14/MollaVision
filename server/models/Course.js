@@ -1,5 +1,13 @@
 import mongoose from 'mongoose';
 
+const moduleTimeRequirementSchema = new mongoose.Schema(
+  {
+    module: { type: String, required: true, trim: true },
+    requiredMinutes: { type: Number, min: 0, default: 0 },
+  },
+  { _id: false }
+);
+
 const courseSchema = new mongoose.Schema(
   {
     title: { type: String, required: true, trim: true },
@@ -17,6 +25,8 @@ const courseSchema = new mongoose.Schema(
     lessons: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Lesson' }],
     totalLessons: { type: Number, default: 0 },
     duration: { type: Number, default: 0 },
+    requiredTimeMinutes: { type: Number, min: 0, default: 0 },
+    moduleTimeRequirements: { type: [moduleTimeRequirementSchema], default: [] },
   },
   { timestamps: true }
 );

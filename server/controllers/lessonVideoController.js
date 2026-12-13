@@ -54,7 +54,7 @@ export const listLessonVideos = async (req, res, next) => {
     if (!isAdmin && (!course.isPublished || !lesson.isPublished)) {
       return res.status(404).json({ message: 'Lesson not found' });
     }
-    if (!isAdmin && !(await canAccessLesson(req.user, lesson))) {
+    if (!isAdmin && !(await canAccessLesson(req.user, lesson, course))) {
       return res.status(403).json({ message: 'Premium access required' });
     }
 

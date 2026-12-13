@@ -43,6 +43,7 @@ const CourseDetails = () => {
   }, [courseId, fallbackCourse]);
 
   const enrolled = isEnrolled(courseId);
+  const courseLocked = Boolean(course?.isPremium && !course?.hasAccess && user?.role !== 'admin');
   const lastLesson = getLastLesson(courseId);
   const firstLesson = lessons[0];
   const startLesson = lastLesson || firstLesson?.id;
@@ -54,9 +55,14 @@ const CourseDetails = () => {
   const orderedLessons = useMemo(() => [...lessons].sort((a, b) => a.order - b.order), [lessons]);
 
   if (loading && !course) return <div className="min-h-screen flex items-center justify-center text-slate-600">Loading course...</div>;
-  if (!course) return <div className="container-custom py-16"><Link to="/courses" className="text-blue-600">Back to Courses</Link><h1 className="mt-8 text-4xl font-bold">Course Not Found</h1></div>;
+  if (!course) return <div className="container-custom py-16"><Link to="/courses" replace className="text-blue-600">Back to Courses</Link><h1 className="mt-8 text-4xl font-bold">Course Not Found</h1></div>;
 
   const requireAuth = (event, path) => {
+    if (courseLocked) {
+      event.preventDefault();
+      navigate(`/settings?course=${encodeURIComponent(courseId)}`);
+      return;
+    }
     if (!authLoading && !user) {
       event.preventDefault();
       navigate('/login', { state: { from: path } });
@@ -67,7 +73,7 @@ const CourseDetails = () => {
     <div className="min-h-screen bg-gray-50">
       <div className="bg-white border-b border-gray-200">
         <div className="container-custom py-8">
-          <Link to="/courses" className="inline-flex items-center gap-2 text-blue-600 hover:text-blue-700 font-medium mb-4"><FiArrowLeft size={20} />Back to Courses</Link>
+          <Link to="/courses" replace className="inline-flex items-center gap-2 text-blue-600 hover:text-blue-700 font-medium mb-4"><FiArrowLeft size={20} />Back to Courses</Link>
           <div className="flex items-start justify-between gap-8">
             <div className="flex-grow">
               <h1 className="text-4xl font-bold text-gray-900 mb-3">{course.title}</h1>
@@ -76,6 +82,7 @@ const CourseDetails = () => {
                 <Badge variant={difficultyColor}>{course.level}</Badge>
                 <span className="text-gray-600 font-medium">{lessonCount} lessons</span>
                 {courseId === 'python' && <Link to="/python-notes" className="rounded-lg bg-blue-50 px-3 py-1.5 text-sm font-semibold text-blue-700 hover:bg-blue-100">Python Notes</Link>}
+                {courseLocked && <span className="rounded-full bg-amber-100 px-3 py-1.5 text-sm font-semibold text-amber-800">Locked · upgrade required</span>}
                 {error && <span className="text-sm text-amber-700">{error}</span>}
               </div>
             </div>
@@ -102,11 +109,17 @@ const CourseDetails = () => {
           </div>
           <aside>
             <div className="bg-white rounded-lg shadow-md p-6 sticky top-20">
-              <Button variant="primary" className="w-full mb-4" disabled={!startLesson} onClick={(event) => {
-                if (!user && !authLoading) { navigate('/login', { state: { from: location.pathname } }); return; }
-                if (!enrolled) enrollCourse(courseId);
-                if (startLesson) navigate(`/courses/${courseId}/${startLesson}`);
-              }}>{enrolled && lastLesson ? 'Continue Learning' : 'Start Learning'}</Button>
+              {courseLocked ? (
+                <Link to={`/settings?course=${encodeURIComponent(courseId)}`}>
+                  <Button variant="primary" className="w-full mb-4">Upgrade this course</Button>
+                </Link>
+              ) : (
+                <Button variant="primary" className="w-full mb-4" disabled={!startLesson} onClick={() => {
+                  if (!user && !authLoading) { navigate('/login', { state: { from: location.pathname } }); return; }
+                  if (!enrolled) enrollCourse(courseId);
+                  if (startLesson) navigate(`/courses/${courseId}/${startLesson}`);
+                }}>{enrolled && lastLesson ? 'Continue Learning' : 'Start Learning'}</Button>
+              )}
               <p className="text-xs text-gray-600 text-center">{lessonCount} lessons · {course.level}</p>
             </div>
           </aside>

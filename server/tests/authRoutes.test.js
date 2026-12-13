@@ -194,6 +194,40 @@ test('JWT registration, role authorization, login, refresh, logout, and protecte
   assert.equal(invitedAdmin.status, 201);
   assert.equal((await invitedAdmin.json()).user.role, 'admin');
 
+  const profileRegistered = await request('/api/auth/register', options('POST', {
+    name: 'Profile Learner',
+    email: 'profile@example.test',
+    password: 'a-safe-test-password',
+    confirmPassword: 'a-safe-test-password',
+    role: 'student',
+  }));
+  const profileCookies = cookiesFrom(profileRegistered);
+  const profileUpdate = await request('/api/auth/profile', options('PATCH', {
+    currentPassword: 'a-safe-test-password',
+    email: 'profile-renamed@example.test',
+    newPassword: 'another-safe-test-password',
+  }, profileCookies));
+  assert.equal(profileUpdate.status, 200);
+  assert.equal((await profileUpdate.json()).user.email, 'profile-renamed@example.test');
+  const updatedProfileCookies = cookiesFrom(profileUpdate);
+  assert.equal(updatedProfileCookies.length, 2);
+
+  const incorrectCurrentPassword = await request('/api/auth/profile', options('PATCH', {
+    currentPassword: 'incorrect-current-password',
+    email: 'profile-renamed@example.test',
+  }, updatedProfileCookies));
+  assert.equal(incorrectCurrentPassword.status, 403);
+  const oldProfileLogin = await request('/api/auth/login', options('POST', {
+    email: 'profile@example.test',
+    password: 'a-safe-test-password',
+  }));
+  assert.equal(oldProfileLogin.status, 401);
+  const updatedProfileLogin = await request('/api/auth/login', options('POST', {
+    email: 'profile-renamed@example.test',
+    password: 'another-safe-test-password',
+  }));
+  assert.equal(updatedProfileLogin.status, 200);
+
   const preflight = await request('/api/auth/login', {
     method: 'OPTIONS',
     headers: {

@@ -2,6 +2,7 @@ import Course from '../models/Course.js';
 import Lesson from '../models/Lesson.js';
 import LessonVideo from '../models/LessonVideo.js';
 import Progress from '../models/Progress.js';
+import StudyTime from '../models/StudyTime.js';
 import { canAccessLesson } from '../utils/access.js';
 import { getYouTubeVideoId } from '../utils/youtube.js';
 
@@ -44,7 +45,9 @@ export const listLessons = async (req, res, next) => {
     const lessonFilter = { courseId: course._id };
     if (req.user?.role !== 'admin') lessonFilter.isPublished = true;
     const lessons = await Lesson.find(lessonFilter).sort({ order: 1 });
-    const result = await Promise.all(lessons.map(async (lesson) => safeLesson(lesson, await canAccessLesson(req.user, lesson))));
+    const result = await Promise.all(lessons.map(async (lesson) => (
+      safeLesson(lesson, await canAccessLesson(req.user, lesson, course))
+    )));
     res.json({ lessons: result });
   } catch (error) {
     next(error);
@@ -59,7 +62,7 @@ export const getLesson = async (req, res, next) => {
     if (!course || (!course.isPublished && req.user?.role !== 'admin') || (!lesson.isPublished && req.user?.role !== 'admin')) {
       return res.status(404).json({ message: 'Lesson not found' });
     }
-    const canAccess = await canAccessLesson(req.user, lesson);
+    const canAccess = await canAccessLesson(req.user, lesson, course);
     if (!canAccess && !lesson.isPreview) return res.status(403).json({ message: 'Premium access required' });
     res.json({ lesson: safeLesson(lesson, canAccess) });
   } catch (error) {
@@ -121,6 +124,7 @@ export const deleteLesson = async (req, res, next) => {
     await Promise.all([
       Course.findByIdAndUpdate(lesson.courseId, { $pull: { lessons: lesson._id }, $inc: { totalLessons: -1 } }),
       LessonVideo.deleteMany({ lessonId: lesson._id }),
+      StudyTime.deleteMany({ lessonId: lesson._id }),
       Progress.updateMany({ courseId: lesson.courseId }, { $pull: { completedLessons: lesson._id } }),
     ]);
     res.json({ message: 'Lesson deleted' });

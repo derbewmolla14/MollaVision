@@ -4,9 +4,16 @@ A modern educational platform for learning programming, web development, and tec
 
 ## Features
 
-- **Home Page** - Hero section, course preview, and statistics
+- **Course overview** - The root route lists all available courses; the marketing home is at `/home`
 - **Courses Page** - Browse and filter courses by category and level
+- **Dynamic full catalog** - Published backend courses are combined with the saved catalog, including PostgreSQL, without selecting a default course
 - **Course Details** - View detailed course information and lesson outline
+- **Role-separated dashboards** - Students see their courses and lesson progress; administrators get management tools
+- **Public/private course access** - Public courses are open; private courses unlock individually after matching a user's FX receipt reference against the admin-confirmed code
+- **Course certificates** - Eligibility checks course access, every published lesson, configured course/module study time, and a final exam score of at least 60%
+- **Full-Stack certificate** - Requires eligible HTML, CSS, JavaScript, React, Node.js, and at least one of MongoDB or PostgreSQL
+- **Automatic final exams** - Admin-configured multiple-choice and true/false exams allow unlimited attempts; the best exact percentage counts
+- **Active study-time tracking** - Visible lesson time is recorded by backend heartbeats; long idle gaps are not counted
 - **Responsive Design** - Works seamlessly on desktop, tablet, and mobile
 - **Modern UI** - Clean, professional design with Tailwind CSS
 - **Interactive Components** - Reusable components for buttons, cards, badges, etc.
@@ -104,7 +111,11 @@ Accounts migrated from the former hosted sign-in flow that do not yet have a pas
 
 For local development, Vite proxies `/api` requests to `http://localhost:5000`.
 
-Storage variable names are included in `.env.example` for the upcoming cloud upload adapter.
+Set the `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, and `S3_PUBLIC_BASE_URL` backend variables to enable profile image uploads to an S3-compatible bucket. Configure the bucket or CDN to serve the avatar objects at the public base URL. These credentials must remain backend-only.
+
+Students can manage course upgrade requests and account settings at `/settings`; admins compare each user's submitted payment reference with the reference received externally in `/admin/settings`. Only the matching course is granted premium enrollment. Reference values are hashed before storage.
+
+Administrators set course and per-module minimum study times in `/admin/courses`, and create a course's final exam in `/admin/practices`. Final exams are automatically graded and only the best attempt is considered; 60% exactly is a passing score. Students see specific missing requirements at `/certificates`. Downloads remain locked until all rules pass. Admins can review eligibility and revoke or restore a certificate download in Admin Settings; restoring does not bypass unmet system requirements.
 
 ## Migrating the existing catalog
 
@@ -114,6 +125,8 @@ Administrators can manage courses and lessons at `/admin/courses`. Course and le
 changes are stored in MongoDB; no React source changes are required. Lesson URLs must
 be standard YouTube watch, `youtu.be`, or embed URLs. The server stores the extracted
 video ID and the frontend embeds it using the official YouTube embed URL.
+Administrators can also add, update, or remove a lesson's YouTube URL in Admin
+Settings; the link is stored on that lesson and displayed on its course slide.
 
 To seed the supplied HTML course and its 17 lessons:
 
@@ -156,27 +169,26 @@ This creates an optimized production build in the `dist` folder.
 
 ## Available Pages
 
-- `/` - Home page
+- `/` - Full course overview
+- `/home` - Marketing home page
 - `/courses` - All courses listing
 - `/courses/:courseId` - Course details
 - `/practice` - Practice problems
 - `/projects` - Projects gallery
 - `/dashboard` - Student dashboard
-- `/certificates` - Certificates
+- `/settings` - Student upgrade, theme, profile image, email, and password settings
+- `/admin/settings` - Admin lesson-video settings and upgrade verification
+- `/admin/courses` - Course access mode and required study-time configuration
+- `/admin/practices` - Practice and final-exam configuration
+- `/certificates` - Individual and Full-Stack certificate eligibility
+- `/certificates/:certificateId` - An eligible certificate, or its remaining requirements
 - `/login` - Sign in using the backend JWT authentication API
 - `/signup` - Create an account using the backend JWT authentication API
 
-## Next implementation phase
+## Remaining work
 
-- Course lesson pages with code examples
-- Interactive code playground
-- Exercises and practice problems
-- User dashboard with progress tracking
-- Certificates
 - Cloud PDF/PPT/PPTX/video upload adapters and authorized download routes
-- Admin course/lesson editor forms and enrollment management
-- API-backed course and lesson rendering with static fallback during migration
-- MongoDB-backed student progress UI and premium enrollment flows
+- Further API-backed migration of remaining static learning content
 
 ## Contributing
 

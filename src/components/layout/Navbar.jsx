@@ -86,19 +86,24 @@ const Navbar = () => {
             )}
             {!loading && user && (
               <>
-              <Link
-                to="/dashboard"
-                className="text-sm font-medium text-slate-600 hover:text-blue-600"
-              >
-                Dashboard
-              </Link>
-              {user?.role === "admin" && (
-                <Link
-                  to="/admin"
-                  className="text-sm font-medium text-blue-600 hover:text-blue-700"
-                >
-                  Admin
-                </Link>
+              {user.role === "admin" ? (
+                <>
+                  <Link to="/admin" className="text-sm font-medium text-blue-600 hover:text-blue-700">
+                    Admin Dashboard
+                  </Link>
+                  <Link to="/admin/settings" className="text-sm font-medium text-slate-600 hover:text-blue-600">
+                    Settings
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link to="/dashboard" className="text-sm font-medium text-slate-600 hover:text-blue-600">
+                    Dashboard
+                  </Link>
+                  <Link to="/settings" className="text-sm font-medium text-slate-600 hover:text-blue-600">
+                    Settings
+                  </Link>
+                </>
               )}
               <button type="button" onClick={handleLogout} className="text-sm font-medium text-slate-600 hover:text-blue-600">
                 Log out
@@ -164,21 +169,40 @@ const Navbar = () => {
               )}
               {!loading && user && (
                 <>
-                <Link
-                  to="/dashboard"
-                  onClick={() => setIsMenuOpen(false)}
-                  className="block rounded-xl px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
-                >
-                  Dashboard
-                </Link>
-                {user?.role === "admin" && (
-                  <Link
-                    to="/admin"
-                    onClick={() => setIsMenuOpen(false)}
-                    className="block rounded-xl px-3 py-2 text-sm font-medium text-blue-600 hover:bg-blue-50"
-                  >
-                    Admin Dashboard
-                  </Link>
+                {user.role === "admin" ? (
+                  <>
+                    <Link
+                      to="/admin"
+                      onClick={() => setIsMenuOpen(false)}
+                      className="block rounded-xl px-3 py-2 text-sm font-medium text-blue-600 hover:bg-blue-50"
+                    >
+                      Admin Dashboard
+                    </Link>
+                    <Link
+                      to="/admin/settings"
+                      onClick={() => setIsMenuOpen(false)}
+                      className="block rounded-xl px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+                    >
+                      Settings
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      to="/dashboard"
+                      onClick={() => setIsMenuOpen(false)}
+                      className="block rounded-xl px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+                    >
+                      Dashboard
+                    </Link>
+                    <Link
+                      to="/settings"
+                      onClick={() => setIsMenuOpen(false)}
+                      className="block rounded-xl px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+                    >
+                      Settings
+                    </Link>
+                  </>
                 )}
                 <button type="button" onClick={handleLogout} className="block rounded-xl px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-100">
                   Log out

@@ -63,6 +63,15 @@ export const courses = [
     category: "database"
   },
   {
+    id: "postgresql",
+    title: "PostgreSQL",
+    description: "Learn relational database design, SQL, and PostgreSQL.",
+    level: "Intermediate",
+    lessons: 30,
+    icon: "🐘",
+    category: "database"
+  },
+  {
     id: "typescript",
     title: "TypeScript",
     description: "Master typed JavaScript for scalable applications.",

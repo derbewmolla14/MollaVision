@@ -4,6 +4,38 @@ import { useAuth } from '../context/AuthContext';
 import { courses } from '../data/courses';
 import useProgress from '../hooks/useProgress';
 
+const EnrolledCourseCard = ({ course }) => {
+  const { completedCount } = useProgress(course.id);
+  const totalLessons = Number(course.lessons) || 0;
+  const completedLessons = Math.min(completedCount, totalLessons);
+  const progress = totalLessons ? Math.round((completedLessons / totalLessons) * 100) : 0;
+
+  return (
+    <Link to={`/courses/${course.id}`} className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm transition-colors hover:border-blue-300">
+      <FiBookOpen className="mb-4 text-blue-600" size={22} />
+      <h3 className="text-xl font-bold text-gray-900">{course.title}</h3>
+      <p className="mt-2 text-sm text-gray-600">{course.description}</p>
+      <div className="mt-5">
+        <div className="mb-2 flex justify-between text-xs font-medium text-slate-600">
+          <span>Progress</span>
+          <span>{completedLessons} / {totalLessons} lessons · {progress}%</span>
+        </div>
+        <div
+          role="progressbar"
+          aria-label={`${course.title} progress`}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={progress}
+          className="h-2 overflow-hidden rounded-full bg-slate-100"
+        >
+          <div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: `${progress}%` }} />
+        </div>
+      </div>
+      <span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-blue-600">View course <FiArrowRight size={15} /></span>
+    </Link>
+  );
+};
+
 const Dashboard = () => {
   const { user } = useAuth();
   const location = useLocation();
@@ -32,12 +64,7 @@ const Dashboard = () => {
           {myCourses.length ? (
             <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
               {myCourses.map((course) => (
-                <Link key={course.id} to={`/courses/${course.id}`} className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm hover:border-blue-300 transition-colors">
-                  <FiBookOpen className="text-blue-600 mb-4" size={22} />
-                  <h3 className="text-xl font-bold text-gray-900">{course.title}</h3>
-                  <p className="mt-2 text-sm text-gray-600">{course.description}</p>
-                  <span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-blue-600">Continue learning <FiArrowRight size={15} /></span>
-                </Link>
+                <EnrolledCourseCard key={course.id} course={course} />
               ))}
             </div>
           ) : (

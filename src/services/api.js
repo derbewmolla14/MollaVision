@@ -15,8 +15,25 @@ export const authAPI = {
   refresh: () => api.post('/auth/refresh'),
   logout: () => api.post('/auth/logout'),
   getMe: () => api.get('/auth/me'),
+  updateProfile: (payload) => api.patch('/auth/profile', payload),
+  uploadProfileImage: (formData) => api.post('/auth/profile-image', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  }),
   forgotPassword: (email) => api.post('/auth/forgot-password', { email }),
   resetPassword: (token, payload) => api.post(`/auth/reset-password/${token}`, payload),
+};
+
+export const upgradeAPI = {
+  mine: () => api.get('/upgrades/mine'),
+  submit: (payload) => api.post('/upgrades/requests', payload),
+  adminList: (params) => api.get('/upgrades/admin/requests', { params }),
+  verify: (requestId, payload) => api.put(`/upgrades/admin/requests/${requestId}/verify`, payload),
+};
+
+export const certificateAPI = {
+  mine: () => api.get('/certificates/eligibility'),
+  adminEligibility: (certificateKey) => api.get('/certificates/admin/eligibility', { params: { certificateKey } }),
+  updateRevocation: (payload) => api.put('/certificates/admin/revocation', payload),
 };
 
 let refreshRequest = null;
@@ -66,6 +83,7 @@ export const lessonAdminAPI = {
 export const progressAPI = {
   list: () => api.get('/progress'),
   completeLesson: (lessonId) => api.post(`/progress/lessons/${lessonId}/complete`),
+  heartbeat: (lessonId, action = 'heartbeat') => api.post(`/progress/lessons/${lessonId}/time`, { action }),
 };
 
 export const lessonAPI = {

@@ -77,6 +77,7 @@ test('admin middleware rejects user accounts and allows administrator accounts',
 
 test('CORS permits the configured Vercel origin with credentials and rejects unknown origins', async () => {
   const options = createCorsOptions({
+    CORS_ORIGIN: 'https://staging.example.test/',
     CLIENT_URLS: 'https://molla-vision.vercel.app/,http://localhost:3000',
   });
   const checkOrigin = (origin) => new Promise((resolve, reject) => {
@@ -84,6 +85,8 @@ test('CORS permits the configured Vercel origin with credentials and rejects unk
   });
 
   assert.equal(options.credentials, true);
-  assert.equal(await checkOrigin('https://molla-vision.vercel.app'), true);
+  assert.equal(await checkOrigin('https://molla-vision.vercel.app'), 'https://molla-vision.vercel.app');
+  assert.equal(await checkOrigin('https://staging.example.test'), 'https://staging.example.test');
+  assert.equal(await checkOrigin('http://localhost:3001'), 'http://localhost:3001');
   assert.equal(await checkOrigin('https://untrusted.example'), false);
 });

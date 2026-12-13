@@ -197,12 +197,14 @@ test('JWT registration, role authorization, login, refresh, logout, and protecte
   const preflight = await request('/api/auth/login', {
     method: 'OPTIONS',
     headers: {
-      Origin: 'https://molla-vision.vercel.app',
+      Origin: 'http://localhost:3001',
       'Access-Control-Request-Method': 'POST',
-      'Access-Control-Request-Headers': 'content-type',
+      'Access-Control-Request-Headers': 'content-type,authorization',
     },
   });
   assert.equal(preflight.status, 204);
   assert.equal(preflight.headers.get('access-control-allow-credentials'), 'true');
-  assert.equal(preflight.headers.get('access-control-allow-origin'), 'https://molla-vision.vercel.app');
+  assert.equal(preflight.headers.get('access-control-allow-origin'), 'http://localhost:3001');
+  assert.match(preflight.headers.get('access-control-allow-headers'), /content-type/i);
+  assert.match(preflight.headers.get('access-control-allow-headers'), /authorization/i);
 });

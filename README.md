@@ -92,7 +92,7 @@ The frontend runs at `http://localhost:3000`; the API runs at `http://localhost:
 
 ## Environment variables
 
-The backend reads `MONGODB_URI`, `JWT_SECRET`, `JWT_REFRESH_SECRET` (optional; falls back to `JWT_SECRET`), `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_INVITATION_CODE`, `PORT`, `CLIENT_URL`, `CLIENT_URLS` (optional comma-separated list), and `NODE_ENV`. Local MongoDB URIs are rejected unless `ALLOW_LOCAL_MONGODB=true` is explicitly set in development.
+The backend reads `MONGODB_URI`, `JWT_SECRET`, `JWT_REFRESH_SECRET` (optional; falls back to `JWT_SECRET`), `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_INVITATION_CODE`, `PORT`, `CORS_ORIGIN`, `CLIENT_URL`, `CLIENT_URLS` (optional comma-separated list), and `NODE_ENV`. `CORS_ORIGIN`, `CLIENT_URL`, and `CLIENT_URLS` can be used to configure allowed browser origins; `http://localhost:3000`, `http://localhost:3001`, and `http://localhost:5173` are allowed for local development. Local MongoDB URIs are rejected unless `ALLOW_LOCAL_MONGODB=true` is explicitly set in development.
 
 The frontend reads `VITE_API_URL` for local development; production always uses the same-origin `/api` path. Vite proxies `/api` to `http://localhost:5000` in development when the variable is unset, and Vercel proxies it to `https://mollavision.onrender.com/api` in production. This keeps the browser API and authentication cookies on the Vercel origin, even if an old `VITE_API_URL` remains in Vercel settings. No authentication provider key is needed in the frontend.
 

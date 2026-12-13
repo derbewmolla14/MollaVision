@@ -8,7 +8,7 @@ const Login = () => {
   const navigate = useNavigate();
   const { isAuthenticated, loading, login } = useAuth();
   const redirectFromQuery = new URLSearchParams(location.search).get('redirect_url');
-  const from = location.state?.from || redirectFromQuery || '/dashboard';
+  const from = location.state?.from || redirectFromQuery || '/courses';
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);

@@ -123,7 +123,7 @@ const AdminVideos = () => {
                     setForm({ ...form, lessonId: event.target.value, category: lesson?.courseCategory || form.category });
                   }} required className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2">
                     <option value="">Select a lesson</option>
-                    {lessons.map((lesson) => <option key={lesson._id} value={lesson._id}>{lesson.courseTitle} — {lesson.title}</option>)}
+                    {lessons.map((lesson) => <option key={lesson._id} value={lesson._id}>{lesson.courseTitle} — {lesson.title}{lesson.isPrivate ? ' [PRIVATE — hidden from learners]' : ''}</option>)}
                   </select>
                 </label>
                 <label className="block text-sm font-medium text-slate-700">Category

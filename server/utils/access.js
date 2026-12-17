@@ -14,7 +14,9 @@ export const canAccessCourse = async (user, course) => {
 };
 
 export const canAccessLesson = async (user, lesson, course = null) => {
+  if (!lesson) return false;
   if (user?.role === 'admin') return true;
+  if (lesson.isPrivate === true) return false;
   if (lesson.isPreview) return true;
 
   const lessonCourse = course || await Course.findById(lesson.courseId).select('isPremium');

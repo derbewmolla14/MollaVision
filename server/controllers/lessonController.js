@@ -6,7 +6,7 @@ import StudyTime from '../models/StudyTime.js';
 import { canAccessLesson } from '../utils/access.js';
 import { getYouTubeVideoId } from '../utils/youtube.js';
 
-const lessonFields = ['title', 'description', 'module', 'order', 'videoUrl', 'isPreview', 'isPremium', 'isPublished', 'duration', 'content'];
+const lessonFields = ['title', 'description', 'module', 'order', 'videoUrl', 'isPreview', 'isPrivate', 'isPremium', 'isPublished', 'duration', 'content'];
 const pickFields = (source) => Object.fromEntries(lessonFields.filter((field) => source[field] !== undefined).map((field) => [field, source[field]]));
 const findCourse = (courseId) => (/^[a-f\d]{24}$/i.test(courseId) ? Course.findById(courseId) : Course.findOne({ slug: courseId }));
 
@@ -43,7 +43,10 @@ export const listLessons = async (req, res, next) => {
     if (!course) return res.status(404).json({ message: 'Course not found' });
     if (!course.isPublished && req.user?.role !== 'admin') return res.status(404).json({ message: 'Course not found' });
     const lessonFilter = { courseId: course._id };
-    if (req.user?.role !== 'admin') lessonFilter.isPublished = true;
+    if (req.user?.role !== 'admin') {
+      lessonFilter.isPublished = true;
+      lessonFilter.isPrivate = { $ne: true };
+    }
     const lessons = await Lesson.find(lessonFilter).sort({ order: 1 });
     const result = await Promise.all(lessons.map(async (lesson) => (
       safeLesson(lesson, await canAccessLesson(req.user, lesson, course))
@@ -59,7 +62,7 @@ export const getLesson = async (req, res, next) => {
     const lesson = await Lesson.findById(req.params.lessonId);
     if (!lesson) return res.status(404).json({ message: 'Lesson not found' });
     const course = await Course.findById(lesson.courseId);
-    if (!course || (!course.isPublished && req.user?.role !== 'admin') || (!lesson.isPublished && req.user?.role !== 'admin')) {
+    if (!course || (!course.isPublished && req.user?.role !== 'admin') || (!lesson.isPublished && req.user?.role !== 'admin') || (lesson.isPrivate === true && req.user?.role !== 'admin')) {
       return res.status(404).json({ message: 'Lesson not found' });
     }
     const canAccess = await canAccessLesson(req.user, lesson, course);

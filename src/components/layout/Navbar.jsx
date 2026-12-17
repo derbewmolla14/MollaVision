@@ -70,7 +70,7 @@ const Navbar = () => {
               />
             </label>
 
-            {!loading && !user && (
+            {!user && (
               <>
                 <Link to="/login">
                 <Button variant="secondary" className="px-4 py-2.5 text-sm">
@@ -84,7 +84,7 @@ const Navbar = () => {
                 </Link>
               </>
             )}
-            {!loading && user && (
+            {user && (
               <>
               {user.role === "admin" ? (
                 <>
@@ -113,6 +113,15 @@ const Navbar = () => {
           </div>
 
           <div className="flex items-center gap-2 md:hidden">
+            {!user ? (
+              <Link to="/login" className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+                Login
+              </Link>
+            ) : (
+              <Link to={user.role === "admin" ? "/admin" : "/dashboard"} className="rounded-lg px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-50">
+                Dashboard
+              </Link>
+            )}
             <button
               className="rounded-lg p-2 text-slate-600 hover:bg-slate-100"
               aria-label="Search courses"
@@ -149,7 +158,7 @@ const Navbar = () => {
                 </NavLink>
               ))}
 
-              {!loading && !user && (
+              {!user && (
                 <>
                   <Link
                     to="/login"
@@ -167,7 +176,7 @@ const Navbar = () => {
                   </Link>
                 </>
               )}
-              {!loading && user && (
+              {user && (
                 <>
                 {user.role === "admin" ? (
                   <>

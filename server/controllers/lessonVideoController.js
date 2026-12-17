@@ -51,7 +51,7 @@ export const listLessonVideos = async (req, res, next) => {
     if (!relation) return res.status(404).json({ message: 'Lesson not found' });
     const { lesson, course } = relation;
     const isAdmin = req.user?.role === 'admin';
-    if (!isAdmin && (!course.isPublished || !lesson.isPublished)) {
+    if (!isAdmin && (!course.isPublished || !lesson.isPublished || lesson.isPrivate === true)) {
       return res.status(404).json({ message: 'Lesson not found' });
     }
     if (!isAdmin && !(await canAccessLesson(req.user, lesson, course))) {
@@ -76,7 +76,7 @@ export const listVideos = async (req, res, next) => {
       filter.published = req.query.published === 'true';
     }
     const videos = await LessonVideo.find(filter)
-      .populate({ path: 'lessonId', select: 'title courseId order', populate: { path: 'courseId', select: 'title category slug' } })
+      .populate({ path: 'lessonId', select: 'title courseId order isPrivate', populate: { path: 'courseId', select: 'title category slug' } })
       .sort({ lessonId: 1, displayOrder: 1, createdAt: 1 });
     res.json({ videos });
   } catch (error) {

@@ -29,6 +29,7 @@ const lessonSchema = new mongoose.Schema(
     pptxUrl: { type: String, default: '' },
     resources: [resourceSchema],
     isPreview: { type: Boolean, default: false },
+    isPrivate: { type: Boolean, default: false, index: true },
     isPremium: { type: Boolean, default: false },
     duration: { type: Number, default: 0 },
     isPublished: { type: Boolean, default: true },

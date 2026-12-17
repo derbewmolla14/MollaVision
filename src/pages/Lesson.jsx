@@ -43,7 +43,7 @@ const Lesson = () => {
           .then(({ data }) => active && setVideos(data.videos))
           .catch((videoError) => console.error('Unable to load lesson videos:', videoError));
       } catch (requestError) {
-        if (requestError.response?.status === 403) {
+        if ([403, 404].includes(requestError.response?.status)) {
           if (active) setAccessDenied(true);
           return;
         }
@@ -117,8 +117,8 @@ const Lesson = () => {
   if (accessDenied) {
     return (
       <div className="container-custom min-h-[60vh] py-16">
-        <h1 className="text-3xl font-bold text-slate-900">This course is locked</h1>
-        <p className="mt-3 text-slate-600">Upgrade this course to unlock its lessons and videos.</p>
+        <h1 className="text-3xl font-bold text-slate-900">This lesson is unavailable</h1>
+        <p className="mt-3 text-slate-600">This lesson may be private or require additional course access.</p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link to={`/settings?course=${encodeURIComponent(courseId)}`} className="rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700">Upgrade this course</Link>
           <Link to="/courses" replace className="rounded-lg border border-slate-300 px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50">Back to all courses</Link>
@@ -194,7 +194,9 @@ const Lesson = () => {
 
             {/* Lesson Content */}
             {error && <p className="mb-6 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">{error}</p>}
-            {lessonVideos.map((video) => (
+            <section className="mb-12 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <div className="border-b border-slate-200 px-5 py-4"><h2 className="text-lg font-bold text-slate-900">Lesson materials</h2><p className="mt-1 text-sm text-slate-500">Videos and lesson documents are grouped together.</p></div>
+              {lessonVideos.map((video) => (
               <article key={video._id} className="mb-8 overflow-hidden rounded-xl bg-slate-900 shadow-lg">
                 <div className="aspect-video">
                   <iframe
@@ -212,9 +214,10 @@ const Lesson = () => {
                 </div>
               </article>
             ))}
-            <div className="mb-12">
-              {lesson.content?.length ? <LessonContent content={lesson.content} /> : <p className="text-gray-600">{lesson.description || 'Video lesson.'}</p>}
-            </div>
+              <div className="px-5 py-5">
+                {lesson.content?.length ? <LessonContent content={lesson.content} /> : <p className="text-gray-600">{lesson.description || 'No additional document content.'}</p>}
+              </div>
+            </section>
 
             {/* Exercise */}
             {exercise && (
